@@ -120,10 +120,8 @@ dependencies {
     // Navigation
     implementation(libs.navigation.compose)
 
-    // Networking
+    // Serialization & API contract interface
     implementation(libs.retrofit)
-    implementation(libs.retrofit.converter.gson)
-    implementation(libs.okhttp.logging)
     implementation(libs.gson)
 
     // Coroutines

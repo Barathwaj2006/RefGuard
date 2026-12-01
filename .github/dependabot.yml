@@ -4,7 +4,36 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      gradle-compatible:
+        patterns:
+          - "*"
+    ignore:
+      # Ignore major SDK/AGP/Kotlin bumps that require coordinated compileSdk/AGP upgrades
+      - dependency-name: "com.android.*"
+        versions: [ ">= 8.9.0" ]
+      - dependency-name: "org.jetbrains.kotlin.*"
+        versions: [ ">= 2.1.0" ]
+      - dependency-name: "org.jetbrains.kotlinx:kotlinx-coroutines-*"
+        versions: [ ">= 1.10.0" ]
+      - dependency-name: "androidx.camera:*"
+        versions: [ ">= 1.5.0" ]
+      - dependency-name: "androidx.compose:compose-bom"
+        versions: [ ">= 2025.0.0" ]
+      - dependency-name: "androidx.core:core-ktx"
+        versions: [ ">= 1.16.0" ]
+      - dependency-name: "androidx.activity:activity-compose"
+        versions: [ ">= 1.10.0" ]
+      - dependency-name: "androidx.lifecycle:*"
+        versions: [ ">= 2.9.0" ]
+      - dependency-name: "androidx.navigation:*"
+        versions: [ ">= 2.9.0" ]
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

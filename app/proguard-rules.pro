@@ -15,9 +15,9 @@
     @com.google.gson.annotations.SerializedName <fields>;
 }
 
-# Retrofit / OkHttp
--dontwarn okhttp3.**
+# Retrofit interface contract
 -dontwarn retrofit2.**
+-dontwarn okhttp3.**
 -dontwarn javax.annotation.**
 
 # ML Kit Barcode Scanning
