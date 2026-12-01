@@ -75,7 +75,7 @@ Ordered by classification error first, then highest uncertainty / smallest margi
 ## 6. Model Footprint, Latency & Sample-Size Caveats
 
 - **Asset size:** `app/src/main/assets/refguard_edge_v1.json` = **37.7 KB** (0 native `.so` runtime overhead).
-- **Python evaluation throughput:** **0.58 ms/message** on local host CPU; Kotlin JVM latency is measured in `ModelParityTest` (`app/build/test-results/`). Physical mid-range Android phone timing remains **pending real-device profiling**.
+- **Python evaluation throughput:** **0.58 ms/message** on local host CPU; Kotlin JVM latency measured in `ModelParityTest` across 50 validation vectors = **0.72 ms/message** (`max abs diff = 2.22e-16`), and Robolectric compatibility passes on **API 26** and **API 35**. Physical mid-range Android phone timing remains **pending real-device profiling**.
 - **Sample size honesty:** `test_sealed.jsonl` has **406** genuine messages (`>= 250`). A 2% rate on 406 genuine messages corresponds to ~8 messages, so the bootstrap CI above remains the honest measure until real-pilot volunteer samples are added.
 
 ### Re-run Command

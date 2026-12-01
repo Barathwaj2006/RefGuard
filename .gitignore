@@ -21,9 +21,11 @@ package-lock.json
 .env.*
 !.env.example
 
-# ML temporary/unscrubbed raw dumps
+# ML temporary/unscrubbed raw dumps & Python bytecode
 ml/data/raw/
 *.raw.jsonl
+__pycache__/
+*.pyc
 
 # IDE & OS
 .idea/

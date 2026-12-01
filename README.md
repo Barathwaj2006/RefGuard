@@ -33,14 +33,22 @@ RefGuard parses `upi://pay` and `upi://collect` requests (standalone or embedded
 
 - **100% On-Device Scan Execution:** [ScanViewModel.kt](app/src/main/kotlin/com/refguard/app/viewmodel/ScanViewModel.kt) evaluates every scan locally using [LocalEdgeClassifier.kt](app/src/main/kotlin/com/refguard/app/edge/LocalEdgeClassifier.kt) and [UpiIntentDecoder.kt](platform/src/main/kotlin/com/refguard/platform/decoder/UpiIntentDecoder.kt). Raw scan text is never sent to a remote server or queued for upload.
 - **Ingress Channels ([AndroidManifest.xml](app/src/main/AndroidManifest.xml)):**
-  - `ACTION_VIEW` for `upi://pay` links
+  - `ACTION_VIEW` for `upi://pay` and `upi://collect` links
   - `ACTION_SEND` (`text/plain`) from Android Sharesheet
   - CameraX + Google ML Kit QR scanner with pre-permission rationale ([QRScannerScreen.kt](app/src/main/kotlin/com/refguard/app/ui/screens/QRScannerScreen.kt))
   - Explicit tap-only clipboard paste and manual text input ([HomeScreen.kt](app/src/main/kotlin/com/refguard/app/ui/screens/HomeScreen.kt))
-- **Safe User Actions ([ResultScreen.kt](app/src/main/kotlin/com/refguard/app/ui/screens/ResultScreen.kt)):**
+- **Safe User Actions, Accessibility & Release Hardening ([ResultScreen.kt](app/src/main/kotlin/com/refguard/app/ui/screens/ResultScreen.kt)):**
   - Direct **Open in UPI App** pass-through on `SAFE` verdicts (and confirmation gate on `WARNING` verdicts), excluding RefGuard itself via [UpiAppLauncher.kt](app/src/main/kotlin/com/refguard/app/util/UpiAppLauncher.kt)
-  - Plain-language **Simple** toggle and **Text-to-Speech (`Listen`)** readout
-  - 1-tap `tel:1930` Cybercrime Helpline dialer, shareable redacted advisories, and privacy-safe local history ([InvestigationHistoryManager.kt](app/src/main/kotlin/com/refguard/app/history/InvestigationHistoryManager.kt))
+  - Visual **PROMISED → ACTUAL ACTION** intent-inversion diagram, **Simple** plain-language toggle, **Text-to-Speech (`Listen`)** readout, `200%` font-scale wrapping layouts, and visible rule-engine fallback notice
+  - 1-tap `tel:1930` Cybercrime Helpline dialer, shareable redacted advisories, privacy-safe local history ([InvestigationHistoryManager.kt](app/src/main/kotlin/com/refguard/app/history/InvestigationHistoryManager.kt)), SplashScreen theming, cleartext prohibition (`network_security_config.xml`), and backup exclusion (`data_extraction_rules.xml`)
+
+---
+
+## Release & Pilot Documentation
+
+- **Privacy Policy & Landing Page:** [docs/index.html](docs/index.html) & [docs/privacy.html](docs/privacy.html)
+- **Play Store Listing & Data Safety Answers:** [docs/play-store-listing.md](docs/play-store-listing.md)
+- **Closed Beta Pilot Protocol & Report Template:** [docs/pilot-protocol.md](docs/pilot-protocol.md) & [eval/PILOT_REPORT_TEMPLATE.md](eval/PILOT_REPORT_TEMPLATE.md)
 
 ---
 

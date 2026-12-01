@@ -58,6 +58,9 @@ jobs:
       - name: Make Gradlew Executable
         run: chmod +x gradlew
 
+      - name: Verify Release Dependency Graph
+        run: ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon > /dev/null
+
       - name: Run Android Lint
         run: ./gradlew :app:lintDebug --no-daemon
 
@@ -66,6 +69,17 @@ jobs:
 
       - name: Build Debug APK & Release Bundle
         run: ./gradlew :app:assembleDebug :app:bundleRelease --no-daemon
+
+      - name: Audit Merged Release Manifest Privacy Guardrails
+        run: |
+          MERGED_MANIFEST="app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
+          test -f "$MERGED_MANIFEST"
+          for forbidden in READ_SMS RECEIVE_SMS SEND_SMS READ_CONTACTS ACCESS_FINE_LOCATION BIND_ACCESSIBILITY_SERVICE REQUEST_INSTALL_PACKAGES RECORD_AUDIO; do
+            if grep -q "$forbidden" "$MERGED_MANIFEST"; then
+              echo "Forbidden permission found in merged release manifest: $forbidden"
+              exit 1
+            fi
+          done
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v7

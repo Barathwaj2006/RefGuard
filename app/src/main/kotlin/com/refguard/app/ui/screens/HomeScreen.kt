@@ -51,7 +51,7 @@ import java.text.DateFormat
 import java.time.Instant
 import java.util.Date
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     viewModel: ScanViewModel,
@@ -123,7 +123,9 @@ fun HomeScreen(
                                 Text(
                                     "RefGuard",
                                     fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleLarge
+                                    style = MaterialTheme.typography.titleLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Surface(
                                     color = colors.safeContainer,
@@ -134,6 +136,8 @@ fun HomeScreen(
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colors.safe,
+                                        maxLines = 1,
+                                        softWrap = false,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
                                 }
@@ -292,17 +296,17 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
                                     "Analyze UPI URI, SMS, or Message",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .align(Alignment.CenterVertically)
                                         .semantics { heading() }
                                 )
                                 FilledTonalButton(
@@ -474,7 +478,10 @@ fun HomeScreen(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         TrustPillChip("Offline ML")
                         TrustPillChip("No SMS Access")
                         TrustPillChip("Zero Data Sent")
@@ -529,9 +536,13 @@ fun HomeScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(Icons.Default.Call, contentDescription = "Dial 1930", modifier = Modifier.size(18.dp))
+                                Icon(
+                                    Icons.Default.Call,
+                                    contentDescription = stringResource(R.string.dial_1930),
+                                    modifier = Modifier.size(18.dp)
+                                )
                                 Spacer(Modifier.width(8.dp))
-                                Text("Dial 1930 Helpline", fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.dial_1930), fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }

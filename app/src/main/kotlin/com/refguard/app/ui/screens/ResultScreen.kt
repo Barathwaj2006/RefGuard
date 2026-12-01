@@ -52,7 +52,7 @@ import com.refguard.app.viewmodel.ReportUiState
 import com.refguard.app.viewmodel.ScanViewModel
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ResultScreen(
     result: ScanResult,
@@ -123,14 +123,15 @@ fun ResultScreen(
         Spacer(Modifier.height(4.dp))
 
         // Top comprehension utility strip: trust reassurance + Listen + Simple/Technical switch
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Surface(
                 color = colors.safeContainer,
-                shape = CircleShape
+                shape = CircleShape,
+                modifier = Modifier.align(Alignment.CenterVertically)
             ) {
                 Text(
                     "🛡️ On-Device Verified",
@@ -141,7 +142,10 @@ fun ResultScreen(
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.align(Alignment.CenterVertically)
+            ) {
                 FilledTonalButton(
                     onClick = {
                         val tts = ttsInstance
@@ -284,6 +288,35 @@ fun ResultScreen(
             }
         }
 
+        // Explicit notice when on-device ML asset is missing/corrupt so the user knows rules were used
+        if (result.signals.contains("model_unavailable_rule_fallback")) {
+            Surface(
+                color = colors.warningContainer,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Info,
+                        contentDescription = "Rule fallback notice",
+                        tint = colors.warning,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        "On-device ML model unavailable — evaluated via verified UPI protocol & rule fallback.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.warning,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+
         // Plain-language explanation card expands cleanly right beneath the verdict when Simple is toggled
         AnimatedVisibility(
             visible = isSimpleMode,
@@ -308,11 +341,12 @@ fun ResultScreen(
                         )
                     }
                     Spacer(Modifier.height(8.dp))
+                    val pinWarning = stringResource(R.string.pin_never_receives)
                     Text(
                         if (result.mismatchStatus == MismatchStatus.DETECTED) {
                             "They said you would receive ${result.statedIntent ?: "funds"}.\n\n" +
                                 "But this request actually asks you to PAY ${result.mismatchAmount?.let { "₹$it" } ?: "money"}.\n\n" +
-                                "👉 DO NOT enter your UPI PIN. Entering your PIN always sends money, it never receives money."
+                                "👉 $pinWarning"
                         } else if (result.riskLevel == RiskLevel.CRITICAL || result.riskLevel == RiskLevel.HIGH) {
                             "This message or link matches known fraud patterns.\n\n" +
                                 "👉 Do not send any money, do not share OTPs, and do not click suspicious links."
@@ -345,21 +379,23 @@ fun ResultScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             titleText,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.ExtraBold,
-                            color = accent
+                            color = accent,
+                            modifier = Modifier.align(Alignment.CenterVertically)
                         )
                         if (isMismatch) {
                             Surface(
                                 color = colors.critical,
-                                shape = CircleShape
+                                shape = CircleShape,
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             ) {
                                 Text(
                                     "YOU SEND MONEY",
@@ -892,13 +928,14 @@ fun ResultScreen(
     }
 
     if (showStoppedDialog) {
+        val pinReminder = stringResource(R.string.pin_never_receives)
         AlertDialog(
             onDismissRequest = { showStoppedDialog = false },
             title = { Text("Transaction Stopped Safely") },
             text = {
                 Text(
                     "You chose not to proceed. Keep your UPI PIN private.\n\n" +
-                        "Remember: You never need to enter a UPI PIN or scan a QR code to receive money.",
+                        pinReminder,
                     style = MaterialTheme.typography.bodyMedium
                 )
             },

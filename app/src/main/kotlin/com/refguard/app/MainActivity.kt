@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.refguard.app.ui.screens.HomeScreen
 import com.refguard.app.ui.screens.QRScannerScreen
 import com.refguard.app.ui.theme.RefGuardTheme
@@ -28,8 +29,10 @@ import com.refguard.platform.models.ScanRequest
 class MainActivity : ComponentActivity() {
 
     private lateinit var viewModel: ScanViewModel
+    private var externalIntentNonce by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
@@ -46,6 +49,12 @@ class MainActivity : ComponentActivity() {
             RefGuardTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     var currentScreen by remember { mutableStateOf("home") }
+
+                    LaunchedEffect(externalIntentNonce) {
+                        if (externalIntentNonce > 0) {
+                            currentScreen = "home"
+                        }
+                    }
 
                     AnimatedContent(
                         targetState = currentScreen,
@@ -102,6 +111,7 @@ class MainActivity : ComponentActivity() {
                 if (intent.type == "text/plain") {
                     val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
                     if (!sharedText.isNullOrBlank()) {
+                        externalIntentNonce++
                         viewModel.submitScan(
                             ScanRequest(
                                 contentType = ContentType.TEXT,
@@ -115,6 +125,7 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_VIEW -> {
                 val data: Uri? = intent.data
                 if (data != null) {
+                    externalIntentNonce++
                     viewModel.submitScan(
                         ScanRequest(
                             contentType = ContentType.UPI_URI,

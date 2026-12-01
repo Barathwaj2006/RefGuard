@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RefGuard — On-Device Payment Safety Checker</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 2.5rem auto; padding: 0 1.25rem; line-height: 1.65; color: #0f172a; background: #f8fafc; }
+    .hero { background: linear-gradient(135deg, #0b2f70, #155eef); color: #ffffff; padding: 1.75rem; border-radius: 16px; }
+    .hero h1 { margin: 0 0 0.5rem 0; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem 1.5rem; margin-top: 1.25rem; }
+    a { color: #155eef; font-weight: 600; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <h1>RefGuard</h1>
+    <p>On-device pre-payment intent checker for payment links, QR codes, and suspicious payment alerts. Works alongside any payment app.</p>
+  </div>
+
+  <div class="card">
+    <h2>Key Safeguards</h2>
+    <ul>
+      <li><strong>100% On-Device Classification:</strong> Message text, pasted links, and scanned QR payloads are evaluated locally on your phone with zero remote scan uploads.</li>
+      <li><strong>Intent-Inversion Detection:</strong> Highlights scams that promise inbound rewards, cashback, or refunds while embedding outbound debit links.</li>
+      <li><strong>No Surveillance Permissions:</strong> Does not request <code>READ_SMS</code>, contacts, location, or accessibility service permissions.</li>
+    </ul>
+    <p><a href="privacy.html">Read the RefGuard Privacy Policy &rarr;</a></p>
+  </div>
+</body>
+</html>

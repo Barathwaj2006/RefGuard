@@ -1,5 +1,7 @@
 package com.refguard.app
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -7,6 +9,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import com.refguard.app.edge.EdgeLinearModel
+import com.refguard.app.edge.LocalEdgeClassifier
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,6 +25,12 @@ class HomeScreenUiTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @After
+    fun tearDown() {
+        val loaded = EdgeLinearModel.loadFromContext(ApplicationProvider.getApplicationContext())
+        LocalEdgeClassifier.markModelLoadState(loaded = loaded != null)
+    }
 
     @Test
     fun scamJourney_displaysCriticalVerdict_1930Helper_andRedactedFalseAlarmDialog() {
@@ -143,5 +155,82 @@ class HomeScreenUiTest {
         composeRule.onNodeWithText("ev_local_orig", substring = true)
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun emptyClipboard_pasteClipShowsNoticeWithoutCrash() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.clearPrimaryClip()
+
+        composeRule.onNodeWithText("Paste Clip")
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onNodeWithText("Clipboard is empty. Copy a UPI link or message first.")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun missingModelAsset_showsRuleFallbackNoticeBanner() {
+        EdgeLinearModel.setForTest(null)
+        LocalEdgeClassifier.markModelLoadState(loaded = false)
+
+        composeRule.onNodeWithText("Paste upi://pay URI, bill reminder, or cashback message...")
+            .performTextInput("Claim your ₹5,000 electricity refund now: upi://pay?pa=x@ybl&am=5000")
+
+        composeRule.onNodeWithText("Analyze Content").performClick()
+
+        composeRule.onNodeWithText("CRITICAL — SCAM").assertIsDisplayed()
+        composeRule.onNodeWithText("On-device ML model unavailable", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [34], fontScale = 2.0f)
+    fun accessibility_200PercentFontScale_keepsPrimaryActionsUsable() {
+        composeRule.onNodeWithText("Scan QR").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Paste upi://pay URI, bill reminder, or cashback message...")
+            .performScrollTo()
+            .performTextInput("Claim your ₹5,000 electricity refund now: upi://pay?pa=x@ybl&am=5000")
+
+        composeRule.onNodeWithText("Analyze Content")
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onNodeWithText("CRITICAL — SCAM").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Scan Another").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [26])
+    fun api26_minSdkCompatibility_launchesAndEvaluatesUpiCollect() {
+        composeRule.onNodeWithText("On-Device UPI Intent Check").assertIsDisplayed()
+        composeRule.onNodeWithText("Paste upi://pay URI, bill reminder, or cashback message...")
+            .performScrollTo()
+            .performTextInput("Claim cashback reward: upi://collect?pa=fraud@ybl&am=2500")
+
+        composeRule.onNodeWithText("Analyze Content")
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onNodeWithText("CRITICAL — SCAM").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun api35_targetSdkCompatibility_launchesAndEvaluatesSafely() {
+        composeRule.onNodeWithText("On-Device UPI Intent Check").assertIsDisplayed()
+        composeRule.onNodeWithText("Paste upi://pay URI, bill reminder, or cashback message...")
+            .performScrollTo()
+            .performTextInput("upi://pay?pa=bescom@icici&pn=Electricity%20Bill&am=1450")
+
+        composeRule.onNodeWithText("Analyze Content")
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onNodeWithText("Safe").assertIsDisplayed()
     }
 }
