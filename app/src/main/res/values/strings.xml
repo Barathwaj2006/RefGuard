@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RefGuard</string>
+    <string name="analyze_content">Analyze Content</string>
+    <string name="scan_qr">Scan QR</string>
+    <string name="paste_clip">Paste Clip</string>
+    <string name="dial_1930">Dial 1930 Cybercrime Helpline</string>
+    <string name="stop_transaction">DO NOT PROCEED — STOP TRANSACTION</string>
+    <string name="open_in_upi_app">Open in UPI App</string>
+    <string name="pin_never_receives">DO NOT enter your UPI PIN. You NEVER need to enter a UPI PIN or scan a QR code to receive money.</string>
+    <string name="disclaimer_short" formatted="false">Disclaimer: RefGuard uses on-device checks to reduce risk, but cannot guarantee any payment is 100% safe.</string>
 </resources>

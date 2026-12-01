@@ -1,209 +1,91 @@
 # RefGuard
 
-**Stop the scam before you pay.**
+**On-device pre-payment intent checker for Android UPI links, QR codes, and payment messages.**
 
-[![RefGuard Hackathon Release](https://github.com/Barathwaj2006/RefGuard/actions/workflows/release.yml/badge.svg)](https://github.com/Barathwaj2006/RefGuard/actions/workflows/release.yml)
-[![RefGuard Full-System CI](https://github.com/Barathwaj2006/RefGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/Barathwaj2006/RefGuard/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Barathwaj2006/RefGuard?label=Hackathon%20Build)](https://github.com/Barathwaj2006/RefGuard/releases/tag/hackathon-build)
+[![RefGuard CI](https://github.com/Barathwaj2006/RefGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/Barathwaj2006/RefGuard/actions/workflows/ci.yml)
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026%2B)-green.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)]()
 
 ---
 
-## Download
+## What RefGuard Does
 
-### Latest Hackathon Release APK
+Many UPI scams trick people into believing they are **receiving** money (lottery winnings, cashback rewards, electricity refunds), when the actual UPI link is an **outbound debit request**. Entering a UPI PIN only ever sends money—it never receives funds.
 
-Directly installable on any modern Android device or emulator (Android 8.0+ / API 26+).
+RefGuard parses `upi://pay` and `upi://collect` requests (standalone or embedded inside SMS/WhatsApp text) and evaluates them **on-device** before you open a UPI app or enter your PIN.
 
-- 📦 **Release APK:** [Download `app-release.apk`](https://github.com/Barathwaj2006/RefGuard/releases/download/hackathon-build/app-release.apk)
-- 🏷️ **Release Tag:** `hackathon-build`
-- 🛡️ **Package / Application ID:** `com.aistudio.refguard.upiprot`
-- 🔢 **Version:** `1.0.0` (Version Code `1`)
-- 📏 **Size:** `24.2 MB` (Release optimized with R8)
-- 🔐 **SHA-256:** `905f1207ab2306278b98221283d9baa5eadeb28e72925208b4e641c501ce95c7`
+### Threat Scope
 
----
+**What RefGuard checks:**
+- Inverted-intent UPI requests (inbound reward/refund claim paired with an outbound `upi://pay` / `upi://collect` action)
+- Suspicious UPI phishing links, risky TLDs, and credential/remote-access coercion patterns (OTP/PIN/AnyDesk/KYC panic)
+- QR codes scanned via CameraX + Google ML Kit Barcode Scanning (on-device)
 
-## The Problem
-
-Social engineering payment fraud across UPI (Unified Payments Interface), SMS lures, and QR codes is causing massive financial harm:
-- Scammers manipulate victims into believing they are **receiving** funds (lottery winnings, electricity refund, cashback rewards, OLX payment).
-- In reality, the victim is prompted to authorize a **UPI Collect request** or scan an **outbound debit QR code**.
-- Because users are mentally primed for an inbound reward, they enter their UPI PIN—which **only ever debits funds** from their bank account.
-- Banking fraud systems operate *after* payment authorization, when the money has already left the account.
-
-## The Solution
-
-**RefGuard** is an **intent-level pre-execution protection system** for Android that intercepts the scam *before* the user opens their UPI banking app or enters their PIN. 
-
-By comparing the **stated psychological promise** (e.g. *"Claim ₹5,000 electricity subsidy"*) with the **underlying technical transaction payload** (e.g. `upi://pay?pa=scammer@ybl&am=5000`), RefGuard identifies payment-intent inversions and adversarial deception on-device.
-
-```
-┌────────────────────────────────────────────────────────┐
-│                        PROMISE                         │
-│       "You will RECEIVE ₹5,000 electricity refund"     │
-└───────────────────────────┬────────────────────────────┘
-                            │
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│                    ACTUAL PROTOCOL                     │
-│    upi://pay?pa=scammer@ybl&pn=Refund&am=5000&cu=INR   │
-│             (Debit ₹5,000 from YOUR account)           │
-└───────────────────────────┬────────────────────────────┘
-                            │
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│                 RefGuard Intent Engine                 │
-│  [!] Intent Inversion Detected: Inbound vs Outbound    │
-│  [!] High-Risk VPA Pattern & Social Engineering Token  │
-│  ────────────────────────────────────────────────────  │
-│  VERDICT: CRITICAL THREAT (Score 96/100) — BLOCKED     │
-└────────────────────────────────────────────────────────┘
-```
+**What RefGuard does NOT cover:**
+- Voice-call vishing / phone calls
+- SIM-swap attacks
+- Installed banking malware or APK analysis
+- Post-authorization transaction reversal (if money has left your account, call **1930** or visit `cybercrime.gov.in`)
 
 ---
 
-## Core Innovation: Payment-Intent Inversion Detection
+## Verified Capabilities in Source Code
 
-RefGuard solves the fundamental cognitive vulnerability in UPI transactions:
-
-1. **Protocol & Scheme Extraction**: Decodes standard and non-standard `upi://pay` schemas, extracting Virtual Payment Addresses (VPA), payees, amounts, transaction notes (`tn`), and transaction references (`tr`).
-2. **Intent Inversion Reasoner**: Analyzes stated contextual promises against actual transaction directions. Entering a UPI PIN **never** receives money; RefGuard flags any inbound promise tied to an outbound debit intent as a **CRITICAL THREAT**.
-3. **LocalEdgeClassifier**: Lightweight on-device logistic feature ensemble evaluating 40+ lexical token weights, urgency triggers, PIN harvesting indicators, phishing domains, and payee structural patterns without requiring internet connectivity.
-4. **ScamChain Directed Threat Graph**: Maps out the adversary's multi-step attack chain (Lure Message → Referral Link → Domain Cloak → Malicious Payment Intent).
-5. **Incident Response System**: Provides immediate guided actions, advisory sharing, and 1-tap dialing to the **National Cybercrime Reporting Helpline (1930)**.
-
----
-
-## Features (Verified in Source Code)
-
-- **Input Ingress Channels**:
-  - **Manual Analysis**: Direct text / URI / SMS input analyzer.
-  - **CameraX QR Scanner**: Real-time high-speed QR barcode scanning powered by Google ML Kit.
-  - **Android System Sharesheet Target**: Seamlessly handles text, single images, or multiple screenshots shared from any messaging app (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`).
-  - **Clipboard Ingress**: 1-tap automatic clipboard payload ingestion.
-  - **Quick Settings Tile**: Android Quick Settings tile (`RefGuardTileService`) for instant scam checking during active calls or chats.
-- **Analysis Engine**:
-  - **UPI URI Parser**: Validates `upi://pay` syntax, payee VPA, merchant handles, amounts, and currency.
-  - **Payment Direction Analysis**: Differentiates outbound debit, inbound credit lures, and collect requests.
-  - **Risk Scoring (0–100)**: Calibrated risk levels (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`).
-  - **Threat Explanations**: Dual explanations (plain-language for non-technical users and technical risk evidence for security analysts).
-  - **Text-to-Speech (TTS)**: Built-in audio readout for accessible warning alerts.
-- **Security & Privacy**:
-  - **Zero Credential Collection**: Never asks for, inspects, or stores UPI PINs, passwords, or bank OTPs.
-  - **Offline Edge Mode**: Complete local classification fallback via `LocalEdgeClassifier` and persistent `OfflineScanQueue`.
-  - **Investigation History**: Local on-device history storage via `InvestigationHistoryManager`.
-  - **Threat Lab**: Interactive security playground to inspect token feature weights and test adversarial payloads.
-  - **Threat Radar**: Live categorization and threat landscape overview.
+- **100% On-Device Scan Execution:** [ScanViewModel.kt](app/src/main/kotlin/com/refguard/app/viewmodel/ScanViewModel.kt) evaluates every scan locally using [LocalEdgeClassifier.kt](app/src/main/kotlin/com/refguard/app/edge/LocalEdgeClassifier.kt) and [UpiIntentDecoder.kt](platform/src/main/kotlin/com/refguard/platform/decoder/UpiIntentDecoder.kt). Raw scan text is never sent to a remote server or queued for upload.
+- **Ingress Channels ([AndroidManifest.xml](app/src/main/AndroidManifest.xml)):**
+  - `ACTION_VIEW` for `upi://pay` links
+  - `ACTION_SEND` (`text/plain`) from Android Sharesheet
+  - CameraX + Google ML Kit QR scanner with pre-permission rationale ([QRScannerScreen.kt](app/src/main/kotlin/com/refguard/app/ui/screens/QRScannerScreen.kt))
+  - Explicit tap-only clipboard paste and manual text input ([HomeScreen.kt](app/src/main/kotlin/com/refguard/app/ui/screens/HomeScreen.kt))
+- **Safe User Actions ([ResultScreen.kt](app/src/main/kotlin/com/refguard/app/ui/screens/ResultScreen.kt)):**
+  - Direct **Open in UPI App** pass-through on `SAFE` verdicts (and confirmation gate on `WARNING` verdicts), excluding RefGuard itself via [UpiAppLauncher.kt](app/src/main/kotlin/com/refguard/app/util/UpiAppLauncher.kt)
+  - Plain-language **Simple** toggle and **Text-to-Speech (`Listen`)** readout
+  - 1-tap `tel:1930` Cybercrime Helpline dialer, shareable redacted advisories, and privacy-safe local history ([InvestigationHistoryManager.kt](app/src/main/kotlin/com/refguard/app/history/InvestigationHistoryManager.kt))
 
 ---
 
-## Technical APK Analysis: 40 MB Debug vs 24 MB Release
+## Evaluation Metrics
 
-| Build Variant | APK Size | DEX Architecture | R8 Minification | Native Libraries & Models |
-| :--- | :--- | :--- | :--- | :--- |
-| **Debug APK** | **42.1 MB** (40.16 MiB) | MultiDex (~65 MB uncompressed DEX bytecode across 16 dex shards) | Disabled | Full ML Kit Barcode native libs (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) + TFLite models |
-| **Release APK** | **24.2 MB** (23.12 MiB) | Single DEX (3.75 MB compressed DEX) | **Enabled (R8 optimization & dead-code elimination)** | **Identical native libraries and TFLite models 100% preserved** |
+Measured on the **811-message** leak-free sealed benchmark (`ml/data/test_sealed.jsonl`: 405 scams, 406 genuine including hard negatives, zero template overlap with training/validation; `source` != `real_consent`) and the 200-message baseline slice (`eval/baseline.md`). Re-run `python ml/train.py && python eval/evaluate.py` to reproduce.
 
-The 24 MB release build preserves all functionality, ML Kit models, and native binaries. The size reduction is purely due to production-grade R8 compiler dead-code elimination and single-dex optimization.
+| System | Precision | Recall | F1 | Genuine False-Alarm Rate (`HIGH`/`CRITICAL`) | Source |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| Rule Baseline (200-slice) | 1.000 | 0.650 | 0.788 | 0.00% | [eval/baseline.md](eval/baseline.md) |
+| Rule Baseline (811 sealed) | 0.966 | 0.281 | 0.436 | 0.99% | [eval/REPORT.md](eval/REPORT.md) |
+| Calibrated Edge Model (`37.7 KB`) | 1.000 | 0.943 | 0.971 | 0.00% | [eval/REPORT.md](eval/REPORT.md) |
+| Hybrid (Model + Intent Rules) | 1.000 | 0.943 | 0.971 | 0.00% | [eval/REPORT.md](eval/REPORT.md) |
 
----
-
-## Judge Demo Walkthrough
-
-1. **Launch RefGuard**: Open the app to view the **Home Dashboard** with threat statistics and quick actions.
-2. **Open Analyze Screen**: Tap **Analyze** from the navigation bar.
-3. **Test Payment Mismatch Scenario**:
-   - Enter payload: `Claim your ₹5,000 electricity subsidy refund now: upi://pay?pa=discom.billing@okhdfcbank.fraud.co&am=5000&pn=Electricity_Refund`
-   - Tap **Analyze Threat**.
-4. **Inspect Verdict Screen**:
-   - Immediate **CRITICAL THREAT (Score 94-98/100)** banner.
-   - Plain-language warning: *"Entering your UPI PIN will DEBIT ₹5,000, not receive it."*
-   - Audio alert readout via speaker icon.
-5. **Open Investigation**:
-   - Tap **Investigation Details** to inspect the **ScamChain Directed Graph** linking the SMS lure to the destination VPA.
-   - Review the cryptographic evidence and token weights.
-6. **Test Offline Edge Engine**:
-   - Enable Airplane Mode on the device.
-   - Scan or analyze any UPI link.
-   - RefGuard's `LocalEdgeClassifier` executes entirely on-device and provides an offline verdict badge.
-7. **Incident Response**:
-   - Tap **1930 Cybercrime Helpline** to view immediate step-by-step incident containment guidance and 1-tap call launcher.
-8. **Explore Threat Lab**:
-   - Navigate to **Threat Lab** to inspect live logistic model weights for terms like `refund`, `lottery`, `kyc_expire`, and `pin_required`.
+> **Honesty & Limitations:**
+> - RefGuard currently catches **48.9%** of unseen `tanglish` `kyc_coercion` lures without URLs (detailed in [eval/REPORT.md](eval/REPORT.md)).
+> - These metrics are measured on curated advisory/hard-negative splits; physical mid-range phone timing and a 30+ tester real-use pilot remain pending.
+> - RefGuard reduces risk using on-device checks, but cannot guarantee any payment is 100% safe. Always verify the beneficiary name inside your UPI app before entering your PIN.
 
 ---
 
-## Architecture
+## Privacy
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                           INGRESS LAYER                                 │
-│  CameraX QR Scanner │ Sharesheet Target │ Clipboard │ Manual Input      │
-└────────────────────────────────────┬────────────────────────────────────┘
-                                     │
-                                     ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                    UPI INTENT & PROTOCOL DECODER                        │
-│   • VPA Validation (RFC / NPCI Specs)    • Amount & Direction Parsing   │
-│   • Merchant Parameter Sanitization      • Source Context Extraction    │
-└────────────────────────────────────┬────────────────────────────────────┘
-                                     │
-                                     ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                    INTENT INVERSION & EDGE CLASSIFIER                   │
-│   • Inbound Promise vs Outbound Debit Inversion Logic                   │
-│   • Calibrated Logistic Feature Ensemble (40+ Threat Token Weights)     │
-│   • Phishing Domain & Suspicious TLD Regex Detectors                   │
-└────────────────────────────────────┬────────────────────────────────────┘
-                                     │
-                                     ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                        PRESENTATION & RESPONSE                          │
-│   • Material 3 Threat Verdict UI         • ScamChain Graph Visualizer   │
-│   • TTS Voice Guidance Alert             • 1930 Incident Response Flow  │
-└─────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## Technology Stack
-
-- **Platform:** Android 8.0+ (API Level 26–35)
-- **Language:** Kotlin 2.0.21
-- **UI Framework:** Jetpack Compose (Material Design 3), Navigation Compose
-- **Vision & Scanning:** Google ML Kit Barcode Scanning, CameraX
-- **Concurrency & Flow:** Kotlin Coroutines, StateFlow, LiveData
-- **Networking:** Retrofit 2, OkHttp 3, Gson
-- **Build System:** Gradle Kotlin DSL (`build.gradle.kts`), Version Catalog (`libs.versions.toml`)
-- **CI/CD:** GitHub Actions (Automated release & test workflows)
+- Scanned SMS, clipboard text, and QR frames are processed locally on-device.
+- RefGuard never requests `READ_SMS` or `BIND_ACCESSIBILITY_SERVICE` permissions, and never asks for UPI PINs, passwords, or OTPs.
+- See [docs/privacy.html](docs/privacy.html).
 
 ---
 
 ## Building and Testing Locally
 
 ```bash
-# Clone the repository
-git clone https://github.com/Barathwaj2006/RefGuard.git
-cd RefGuard
-
-# Run unit tests across all modules (:app and :platform)
+# Run unit tests across :app and :platform
 ./gradlew test
 
-# Assemble Debug APK (42 MB with MultiDex)
+# Run Android Lint
+./gradlew :app:lintDebug
+
+# Assemble Debug APK / Release AAB
 ./gradlew :app:assembleDebug
-
-# Assemble Production-Optimized Release APK (24 MB with R8)
-./gradlew :app:assembleRelease
+./gradlew :app:bundleRelease
 ```
-
-Generated APK paths:
-- Debug: `app/build/outputs/apk/debug/app-debug.apk`
-- Release: `app/build/outputs/apk/release/app-release.apk`
 
 ---
 
 ## License
 
-This project is licensed under the MIT License.
+MIT License.

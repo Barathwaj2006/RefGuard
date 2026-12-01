@@ -8,6 +8,8 @@ local.properties
 *.apk
 *.aab
 *.keystore
+*.jks
+*.p12
 
 # Node & JS (if any tooling)
 node_modules/
@@ -17,6 +19,11 @@ package-lock.json
 .env
 .env.local
 .env.*
+!.env.example
+
+# ML temporary/unscrubbed raw dumps
+ml/data/raw/
+*.raw.jsonl
 
 # IDE & OS
 .idea/

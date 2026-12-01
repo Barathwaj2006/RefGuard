@@ -1,13 +1,17 @@
 package com.refguard.app
 
 import android.app.Application
+import com.refguard.app.api.FeedbackRequestDto
+import com.refguard.app.api.FeedbackResponseDto
 import com.refguard.app.api.RefGuardApiService
+import com.refguard.app.api.ReportResponseDto
+import com.refguard.app.api.ScanRequestDto
+import com.refguard.app.api.ScanResponseDto
+import com.refguard.app.edge.EdgeLinearModel
+import com.refguard.app.edge.LocalEdgeClassifier
+import com.refguard.app.history.InvestigationHistoryManager
 import com.refguard.app.queue.OfflineScanQueue
-import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import java.util.concurrent.TimeUnit
+import retrofit2.Response
 
 class RefGuardApplication : Application() {
 
@@ -17,26 +21,30 @@ class RefGuardApplication : Application() {
     lateinit var offlineQueue: OfflineScanQueue
         private set
 
+    lateinit var historyManager: InvestigationHistoryManager
+        private set
+
     override fun onCreate() {
         super.onCreate()
         offlineQueue = OfflineScanQueue(this)
+        offlineQueue.clear()
+        historyManager = InvestigationHistoryManager(this)
+        val loadedModel = EdgeLinearModel.loadFromContext(this)
+        LocalEdgeClassifier.markModelLoadState(loaded = loadedModel != null)
 
-        val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BASIC
+        // v1.0 runs 100% on-device with no remote scan server.
+        apiService = object : RefGuardApiService {
+            override suspend fun scan(request: ScanRequestDto): Response<ScanResponseDto> {
+                throw UnsupportedOperationException("On-device mode: remote scanning is disabled in v1.0")
+            }
+
+            override suspend fun report(report: com.refguard.app.api.ScamReportDto): Response<ReportResponseDto> {
+                throw UnsupportedOperationException("On-device mode: remote reporting is disabled in v1.0")
+            }
+
+            override suspend fun submitFeedback(feedback: FeedbackRequestDto): Response<FeedbackResponseDto> {
+                throw UnsupportedOperationException("On-device mode: remote feedback is disabled in v1.0")
+            }
         }
-
-        val okHttpClient = OkHttpClient.Builder()
-            .addInterceptor(logging)
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
-            .build()
-
-        val retrofit = Retrofit.Builder()
-            .baseUrl(com.refguard.app.BuildConfig.SCAN_API_BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-
-        apiService = retrofit.create(RefGuardApiService::class.java)
     }
 }

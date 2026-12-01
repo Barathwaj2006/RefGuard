@@ -1,0 +1,34 @@
+[
+  {
+    "input": "  Claim   your   ₹5,000   CASHBACK  ",
+    "expected": "claim your ₹5,000 cashback"
+  },
+  {
+    "input": "Update k y c or p.i.n & o-t-p immediately",
+    "expected": "update kyc or pin & otp immediately"
+  },
+  {
+    "input": "e\u200Bl\u200Ce\u200Dc\u200Dtricity b\uFEFFill due",
+    "expected": "electricity bill due"
+  },
+  {
+    "input": "ＫＹＣ  ＵＰＤＡＴＥ  ｕｐｉ://pay?pa=test@ybl",
+    "expected": "kyc update upi://pay?pa=test@ybl"
+  },
+  {
+    "input": "तुरंत अपना केवाईसी अपडेट करें k y c",
+    "expected": "तुरंत अपना केवाईसी अपडेट करें kyc"
+  },
+  {
+    "input": "உங்கள் மின்சார கட்டணம் செலுத்தவும் p.i.n வேண்டாம்",
+    "expected": "உங்கள் மின்சார கட்டணம் செலுத்தவும் pin வேண்டாம்"
+  },
+  {
+    "input": "Pay Rs 320 at a shop or u p i",
+    "expected": "pay rs 320 at a shop or upi"
+  },
+  {
+    "input": "",
+    "expected": ""
+  }
+]

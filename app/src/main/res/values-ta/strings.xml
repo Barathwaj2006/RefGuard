@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TODO: Review all warning phrases with a native Tamil speaker before production rollout -->
+<resources>
+    <string name="app_name">RefGuard</string>
+    <string name="analyze_content">செய்தியை சோதிக்கவும்</string>
+    <string name="scan_qr">QR ஸ்கேன் செய்</string>
+    <string name="paste_clip">கிளிப்போர்டு ஒட்டுக</string>
+    <string name="dial_1930">1930 சைபர் உதவி எண்ணை அழைக்கவும்</string>
+    <string name="stop_transaction">தொடர வேண்டாம் — பரிவர்த்தனையை நிறுத்துங்கள்</string>
+    <string name="open_in_upi_app">UPI செயலியில் திறக்கவும்</string>
+    <string name="pin_never_receives">UPI பின் உள்ளிட வேண்டாம். பணம் பெறுவதற்கு UPI பின் போடவோ QR ஸ்கேன் செய்யவோ தேவையில்லை.</string>
+    <string name="disclaimer_short" formatted="false">பொறுப்புத்துறப்பு: RefGuard சாதன சோதனைகள் மூலம் ஆபத்தைக் குறைக்கிறது, ஆனால் எந்தப் பரிவர்த்தனையும் 100% பாதுகாப்பானது என உத்தரவாதம் அளிக்க முடியாது.</string>
+</resources>

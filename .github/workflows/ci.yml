@@ -1,39 +1,71 @@
-name: RefGuard Full-System CI
+name: RefGuard CI
 
 on:
   push:
-    branches: [ "**" ]
+    branches: [ main ]
   pull_request:
-    branches: [ "**" ]
+    branches: [ main ]
 
 permissions:
   contents: read
 
 jobs:
-  android-platform-build:
-    name: Android Platform Module Tests & APK Build
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Full History
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  ml-pipeline-tests:
+    name: ML Data & Normalizer Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run ML Pipeline Integrity Tests
+        run: python -m unittest ml/tests/test_ml_pipeline.py -v
+
+  android-build-and-test:
+    name: Android Lint, Unit + Robolectric UI Tests & Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
+          java-version: '17'
           distribution: 'temurin'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Make Gradlew Executable
         run: chmod +x gradlew
 
-      - name: Run Android Unit Tests
-        run: ./gradlew test
+      - name: Run Android Lint
+        run: ./gradlew :app:lintDebug --no-daemon
 
-      - name: Build Android Debug & Release APK
-        run: ./gradlew :app:assembleDebug :app:assembleRelease
+      - name: Run Unit, Parity & Robolectric UI Tests
+        run: ./gradlew test --no-daemon
+
+      - name: Build Debug APK & Release Bundle
+        run: ./gradlew :app:assembleDebug :app:bundleRelease --no-daemon
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
@@ -42,9 +74,9 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
-      - name: Upload Release APK Artifact
+      - name: Upload Release AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RefGuard-Release-APK
-          path: app/build/outputs/apk/release/*.apk
+          name: RefGuard-Release-AAB
+          path: app/build/outputs/bundle/release/*.aab
           retention-days: 14

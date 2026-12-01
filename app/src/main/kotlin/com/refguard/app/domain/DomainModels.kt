@@ -43,6 +43,7 @@ data class ScanResult(
     val paymentDirection: String = "NONE",
     val mismatchAmount: Double? = null,
     val recipientVpa: String? = null,
+    val rawUri: String? = null,
     val scamChainNodes: List<ScamChainNodeDto> = emptyList(),
     val scamChainEdges: List<ScamChainEdgeDto> = emptyList(),
     val evidenceItems: List<EvidenceItemDto> = emptyList(),

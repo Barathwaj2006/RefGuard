@@ -1,20 +1,18 @@
 package com.refguard.app.viewmodel
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.refguard.app.api.*
-import com.refguard.app.domain.*
+import com.refguard.app.api.RefGuardApiService
+import com.refguard.app.domain.ScanResult
 import com.refguard.app.edge.LocalEdgeClassifier
+import com.refguard.app.history.HistoryItem
+import com.refguard.app.history.InvestigationHistoryManager
 import com.refguard.app.queue.OfflineScanQueue
-import com.refguard.platform.models.ContentType
 import com.refguard.platform.models.IngressError
 import com.refguard.platform.models.IngressResult
 import com.refguard.platform.models.ScanRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import java.io.IOException
 
 sealed class ScanUiState {
     object Idle : ScanUiState()
@@ -31,10 +29,33 @@ sealed class ReportUiState {
     data class Error(val message: String) : ReportUiState()
 }
 
+object CommunityReportSanitizer {
+    private val VPA_REGEX = Regex("""^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$""")
+    private val HOST_REGEX = Regex("""https?://([a-zA-Z0-9.\-]+)""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Returns only a structural indicator (VPA or host domain) safe for user-reviewed
+     * reporting. Never falls back to raw SMS or message text.
+     */
+    fun safeIndicator(result: ScanResult): String {
+        val vpa = result.recipientVpa?.trim()
+        if (!vpa.isNullOrBlank() && VPA_REGEX.matches(vpa)) {
+            return vpa
+        }
+        val uri = result.rawUri?.trim()
+        if (!uri.isNullOrBlank()) {
+            val host = HOST_REGEX.find(uri)?.groupValues?.getOrNull(1)
+            if (!host.isNullOrBlank()) return host
+        }
+        return ""
+    }
+}
+
 class ScanViewModel(
-    private val apiService: RefGuardApiService,
-    private val offlineQueue: OfflineScanQueue,
-    private val isNetworkAvailable: () -> Boolean = { true }
+    @Suppress("UNUSED_PARAMETER") private val apiService: RefGuardApiService? = null,
+    private val offlineQueue: OfflineScanQueue = OfflineScanQueue(null),
+    private val historyManager: InvestigationHistoryManager = InvestigationHistoryManager(null),
+    @Suppress("UNUSED_PARAMETER") private val isNetworkAvailable: () -> Boolean = { true }
 ) : ViewModel() {
 
     private val _scanState = MutableStateFlow<ScanUiState>(ScanUiState.Idle)
@@ -43,8 +64,16 @@ class ScanViewModel(
     private val _reportState = MutableStateFlow<ReportUiState>(ReportUiState.Idle)
     val reportState: StateFlow<ReportUiState> = _reportState.asStateFlow()
 
-    private val _offlineQueueSize = MutableStateFlow(offlineQueue.size())
+    private val _offlineQueueSize = MutableStateFlow(0)
     val offlineQueueSize: StateFlow<Int> = _offlineQueueSize.asStateFlow()
+
+    private val _historyItems = MutableStateFlow(historyManager.getHistory())
+    val historyItems: StateFlow<List<HistoryItem>> = _historyItems.asStateFlow()
+
+    init {
+        // Ensure no previously persisted raw-text scan payloads remain in storage.
+        offlineQueue.clear()
+    }
 
     fun resetScanState() {
         _scanState.value = ScanUiState.Idle
@@ -55,7 +84,13 @@ class ScanViewModel(
     }
 
     fun saveInvestigationManually(result: ScanResult) {
-        // No-op or saved to local storage
+        historyManager.saveInvestigation(result)
+        _historyItems.value = historyManager.getHistory()
+    }
+
+    fun clearHistory() {
+        historyManager.clearHistory()
+        _historyItems.value = emptyList()
     }
 
     fun retry(request: ScanRequest) {
@@ -64,14 +99,8 @@ class ScanViewModel(
 
     fun handleIngressResult(result: IngressResult) {
         when (result) {
-            is IngressResult.Success -> {
-                submitScan(result.request)
-            }
-            is IngressResult.SuccessOffline -> {
-                offlineQueue.enqueue(result.request)
-                _offlineQueueSize.value = offlineQueue.size()
-                _scanState.value = ScanUiState.Queued
-            }
+            is IngressResult.Success -> submitScan(result.request)
+            is IngressResult.SuccessOffline -> submitScan(result.request)
             is IngressResult.Failure -> {
                 val err = result.error
                 when (err) {
@@ -99,122 +128,31 @@ class ScanViewModel(
     }
 
     fun submitScan(request: ScanRequest) {
-        _scanState.value = ScanUiState.Scanning
-
-        if (!isNetworkAvailable()) {
-            offlineQueue.enqueue(request)
-            _offlineQueueSize.value = offlineQueue.size()
-            val localResult = LocalEdgeClassifier.classify(request)
-            _scanState.value = ScanUiState.Success(localResult)
+        if (request.contentValue.isBlank()) {
+            _scanState.value = ScanUiState.Error("No content provided to scan.", isMalformed = true)
             return
         }
-
-        viewModelScope.launch {
-            try {
-                val dto = ScanRequestDto(
-                    content_type = request.contentType.name,
-                    content_value = request.contentValue,
-                    source_context = request.sourceContext,
-                    timestamp = request.timestamp
-                )
-                val response = apiService.scan(dto)
-                if (response.isSuccessful && response.body() != null) {
-                    val body = response.body()!!
-                    val riskSeverity = body.risk_assessment?.risk_severity ?: "UNKNOWN"
-                    val riskLevel = when (riskSeverity.uppercase()) {
-                        "LOW", "SAFE" -> RiskLevel.SAFE
-                        "MEDIUM", "WARNING" -> RiskLevel.WARNING
-                        "HIGH" -> RiskLevel.HIGH
-                        "CRITICAL" -> RiskLevel.CRITICAL
-                        else -> RiskLevel.UNKNOWN
-                    }
-                    val mismatchStatus = if (body.payment_intent_mismatch?.mismatch_status == "DETECTED") {
-                        MismatchStatus.DETECTED
-                    } else {
-                        MismatchStatus.NOT_DETECTED
-                    }
-
-                    val protectionAction = when (body.protection_decision?.action?.uppercase()) {
-                        "DISCOURAGE_PROCEED", "BLOCK" -> ProtectionAction.DISCOURAGE_PROCEED
-                        "REQUIRE_CONFIRMATION" -> ProtectionAction.REQUIRE_CONFIRMATION
-                        "WARN_CAUTION", "WARN" -> ProtectionAction.WARN_CAUTION
-                        else -> ProtectionAction.ALLOW
-                    }
-
-                    val result = ScanResult(
-                        scanId = body.scan_id,
-                        timestamp = body.timestamp,
-                        riskLevel = riskLevel,
-                        riskScore = body.risk_assessment?.risk_score ?: 0,
-                        riskConfidence = body.risk_assessment?.confidence ?: 0.9,
-                        signals = body.risk_assessment?.signals ?: emptyList(),
-                        humanExplanation = body.risk_assessment?.human_explanation ?: "",
-                        recommendedAction = body.risk_assessment?.recommended_action ?: "",
-                        protectionAction = protectionAction,
-                        detectedSummary = body.protection_decision?.detected_summary ?: "",
-                        whyItMatters = body.protection_decision?.why_it_matters ?: "",
-                        userInstruction = body.protection_decision?.user_instruction ?: "",
-                        mismatchStatus = mismatchStatus,
-                        statedIntent = body.payment_intent_mismatch?.stated_intent,
-                        actualPaymentAction = body.payment_intent_mismatch?.actual_payment_action ?: "NONE",
-                        paymentDirection = body.payment_intent_mismatch?.payment_direction ?: "NONE",
-                        mismatchAmount = body.payment_intent_mismatch?.amount,
-                        recipientVpa = body.payment_intent_mismatch?.recipient_vpa,
-                        scamChainNodes = body.scam_chain?.nodes ?: emptyList(),
-                        scamChainEdges = body.scam_chain?.edges ?: emptyList(),
-                        evidenceItems = body.evidence_pack?.items ?: emptyList(),
-                        isLocalEdgeResult = false
-                    )
-                    _scanState.value = ScanUiState.Success(result)
-                } else if (response.code() in 400..499) {
-                    _scanState.value = ScanUiState.Error("Malformed scan request (code ${response.code()})", isMalformed = true)
-                } else {
-                    val localResult = LocalEdgeClassifier.classify(request)
-                    _scanState.value = ScanUiState.Success(localResult)
-                }
-            } catch (e: IOException) {
-                // Fallback to local classification when network fails
-                val localResult = LocalEdgeClassifier.classify(request)
-                _scanState.value = ScanUiState.Success(localResult)
-            } catch (e: Exception) {
-                _scanState.value = ScanUiState.Error(e.message ?: "An unexpected error occurred")
-            }
-        }
+        _scanState.value = ScanUiState.Scanning
+        // Always classify 100% on-device: no scan text leaves the phone or is queued for upload.
+        val localResult = LocalEdgeClassifier.classify(request)
+        _scanState.value = ScanUiState.Success(localResult)
     }
 
     fun submitReport(indicator: String, category: String, description: String) {
-        _reportState.value = ReportUiState.Submitting
-        viewModelScope.launch {
-            try {
-                val reportDto = ScamReportDto(
-                    indicator = indicator,
-                    scam_type = category,
-                    description = description
-                )
-                val response = apiService.report(reportDto)
-                if (response.isSuccessful && response.body() != null) {
-                    _reportState.value = ReportUiState.Success(response.body()!!.report_id)
-                } else {
-                    _reportState.value = ReportUiState.Error("Failed to submit report")
-                }
-            } catch (e: Exception) {
-                _reportState.value = ReportUiState.Error(e.message ?: "Network error submitting report")
-            }
+        // v1.0 operates without a backend; reports are prepared only via explicit user share action.
+        if (indicator.isBlank() && description.isBlank()) {
+            _reportState.value = ReportUiState.Error("Provide a VPA, domain, or description.")
+            return
         }
+        _reportState.value = ReportUiState.Success("LOCAL_DRAFT_${category.uppercase()}")
     }
 
-    fun submitFeedback(scanId: String, recipientVpa: String? = null, isConfirmedFraud: Boolean = true, comments: String? = null) {
-        viewModelScope.launch {
-            try {
-                val feedbackType = if (isConfirmedFraud) "CONFIRMED_FRAUD" else "FALSE_POSITIVE"
-                val dto = FeedbackRequestDto(
-                    scan_id = scanId,
-                    feedback_type = feedbackType,
-                    recipient_vpa = recipientVpa,
-                    comments = comments
-                )
-                apiService.submitFeedback(dto)
-            } catch (_: Exception) {}
-        }
+    fun submitFeedback(
+        scanId: String,
+        recipientVpa: String? = null,
+        isConfirmedFraud: Boolean = true,
+        comments: String? = null
+    ) {
+        // v1.0 operates offline; false-alarm feedback uses explicit user-edited share flow.
     }
 }

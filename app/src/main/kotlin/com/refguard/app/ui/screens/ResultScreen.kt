@@ -1,7 +1,8 @@
 package com.refguard.app.ui.screens
 
 import android.content.Intent
-import androidx.compose.animation.*
+import android.net.Uri
+import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -11,6 +12,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,12 +23,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.refguard.app.R
 import com.refguard.app.domain.*
 import com.refguard.app.ui.theme.*
+import com.refguard.app.util.UpiAppLauncher
+import com.refguard.app.viewmodel.CommunityReportSanitizer
 import com.refguard.app.viewmodel.ReportUiState
 import com.refguard.app.viewmodel.ScanViewModel
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,28 +51,50 @@ fun ResultScreen(
     val context = LocalContext.current
 
     var showReportDialog by remember { mutableStateOf(false) }
+    var showFalseAlarmDialog by remember { mutableStateOf(false) }
     var showGuidanceDialog by remember { mutableStateOf(false) }
     var showStoppedDialog by remember { mutableStateOf(false) }
+    var showWarningConfirmDialog by remember { mutableStateOf(false) }
+    var upiLaunchError by remember { mutableStateOf<String?>(null) }
     var isSimpleMode by remember { mutableStateOf(false) }
     var evidenceExpanded by remember { mutableStateOf(false) }
     var feedbackRecorded by remember { mutableStateOf(false) }
-    var ttsInstance: android.speech.tts.TextToSpeech? by remember { mutableStateOf(null) }
-    var isTtsActive by remember { mutableStateOf(false) }
+    var savedToHistory by remember { mutableStateOf(false) }
+
+    var ttsReady by remember { mutableStateOf(false) }
+    var ttsInstance by remember { mutableStateOf<TextToSpeech?>(null) }
+    var isSpeaking by remember { mutableStateOf(false) }
 
     DisposableEffect(context) {
-        val tts = android.speech.tts.TextToSpeech(context) { status ->
-            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                // Initialized successfully
+        var initializedTts: TextToSpeech? = null
+        initializedTts = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                initializedTts?.language = Locale.getDefault()
+                ttsReady = true
             }
         }
-        ttsInstance = tts
+        ttsInstance = initializedTts
         onDispose {
-            tts.stop()
-            tts.shutdown()
+            initializedTts.stop()
+            initializedTts.shutdown()
         }
     }
 
-    val hasPaymentData = result.recipientVpa != null || result.mismatchAmount != null || result.mismatchStatus == MismatchStatus.DETECTED
+    val hasPaymentData = result.recipientVpa != null ||
+        result.mismatchAmount != null ||
+        result.mismatchStatus == MismatchStatus.DETECTED
+    val canPassThroughUpi = UpiAppLauncher.isSafeUpiUri(result.rawUri)
+
+    fun launchExternalUpiApp() {
+        val chooser = UpiAppLauncher.buildExternalUpiChooser(context, result.rawUri)
+        if (chooser != null) {
+            upiLaunchError = null
+            runCatching { context.startActivity(chooser) }
+                .onFailure { upiLaunchError = "Could not open an external UPI app." }
+        } else {
+            upiLaunchError = "No external UPI payment app is installed on this device."
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -73,74 +106,94 @@ fun ResultScreen(
     ) {
         Spacer(Modifier.height(20.dp))
 
-        // ── Mode & Edge Badge Bar ────────────────────────
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (result.isLocalEdgeResult) {
-                Surface(
-                    color = ColorBrandSurface,
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        "⚡ Offline Analysis",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ColorBrand,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            } else {
-                Surface(
-                    color = ColorSafeContainer,
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        "☁️ Deep Cloud Verified",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ColorSafe,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            // Simple Mode Toggle Button
-            FilledTonalButton(
-                onClick = { isSimpleMode = !isSimpleMode },
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            Surface(
+                color = ColorSafeContainer,
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Icon(
-                    if (isSimpleMode) Icons.Default.Visibility else Icons.Default.Lightbulb,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(6.dp))
                 Text(
-                    if (isSimpleMode) "Technical View" else "Explain Simply",
+                    "🛡️ On-Device Verified",
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelSmall,
+                    color = ColorSafe,
                     fontWeight = FontWeight.Bold
                 )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(
+                    onClick = {
+                        val tts = ttsInstance
+                        if (tts != null && ttsReady) {
+                            if (isSpeaking) {
+                                tts.stop()
+                                isSpeaking = false
+                            } else {
+                                val speechText = buildString {
+                                    append("${palette.label}. ")
+                                    append("${result.detectedSummary}. ")
+                                    append(result.userInstruction)
+                                }
+                                tts.speak(speechText, TextToSpeech.QUEUE_FLUSH, null, "refguard_verdict")
+                                isSpeaking = true
+                            }
+                        }
+                    },
+                    enabled = ttsReady,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        if (isSpeaking) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = if (isSpeaking) "Stop audio readout" else "Listen to verdict",
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        if (isSpeaking) "Stop" else "Listen",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = { isSimpleMode = !isSimpleMode },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        if (isSimpleMode) Icons.Default.Visibility else Icons.Default.Lightbulb,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        if (isSimpleMode) "Technical" else "Simple",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
 
         Spacer(Modifier.height(16.dp))
 
-        // ── Risk Level Badge ─────────────────────────────
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     palette.label,
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = palette.primary
+                    color = palette.primary,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Text(
                     "Threat Score: ${result.riskScore}/100",
@@ -157,7 +210,7 @@ fun ResultScreen(
             ) {
                 Icon(
                     palette.icon,
-                    contentDescription = null,
+                    contentDescription = palette.label,
                     tint = palette.primary,
                     modifier = Modifier.size(32.dp)
                 )
@@ -166,7 +219,6 @@ fun ResultScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // ── Simple Mode Banner (if toggled) ──────────────
         if (isSimpleMode) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -188,14 +240,14 @@ fun ResultScreen(
                     Text(
                         if (result.mismatchStatus == MismatchStatus.DETECTED) {
                             "They said you would receive ${result.statedIntent ?: "funds"}.\n\n" +
-                            "But this request actually asks you to PAY ${result.mismatchAmount?.let { "₹$it" } ?: "money"}.\n\n" +
-                            "👉 DO NOT enter your UPI PIN. Entering your PIN always sends money, it never receives money."
+                                "But this request actually asks you to PAY ${result.mismatchAmount?.let { "₹$it" } ?: "money"}.\n\n" +
+                                "👉 DO NOT enter your UPI PIN. Entering your PIN always sends money, it never receives money."
                         } else if (result.riskLevel == RiskLevel.CRITICAL || result.riskLevel == RiskLevel.HIGH) {
                             "This message/link matches known fraud patterns.\n\n" +
-                            "👉 Do not send any money, do not share OTPs, and do not click suspicious links."
+                                "👉 Do not send any money, do not share OTPs, and do not click suspicious links."
                         } else {
                             "This payment/link appears to be a normal transaction.\n\n" +
-                            "👉 Make sure you recognize the merchant or recipient before proceeding."
+                                "👉 Make sure you recognize the merchant or recipient before proceeding."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
@@ -206,7 +258,6 @@ fun ResultScreen(
             Spacer(Modifier.height(16.dp))
         }
 
-        // ── PAYMENT DETAILS CARD ──
         if (hasPaymentData) {
             val isMismatch = result.mismatchStatus == MismatchStatus.DETECTED
             val cardColor = if (isMismatch) ColorCriticalContainer else palette.container
@@ -254,7 +305,7 @@ fun ResultScreen(
                     if (result.mismatchAmount != null) {
                         Text("Amount: ₹${result.mismatchAmount}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     } else {
-                        Text("Amount: Unavailable", style = MaterialTheme.typography.bodyMedium, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                        Text("Amount: Unavailable", style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
                     }
 
                     Spacer(Modifier.height(8.dp))
@@ -264,10 +315,10 @@ fun ResultScreen(
                     result.statedIntent?.let { intent ->
                         Text("You were told: $intent", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    
+
                     if (isMismatch) {
-                        val actionStr = result.actualPaymentAction ?: "Outbound Debit"
-                        val dirStr = result.paymentDirection?.let { " ($it)" } ?: ""
+                        val actionStr = result.actualPaymentAction
+                        val dirStr = " (${result.paymentDirection})"
                         Text(
                             "Payment actually does: $actionStr$dirStr",
                             style = MaterialTheme.typography.bodySmall,
@@ -307,7 +358,39 @@ fun ResultScreen(
             Spacer(Modifier.height(16.dp))
         }
 
-        // ── Protection Action Card ────────────────────────
+        // ── UPI Pass-Through for SAFE / WARNING ──────────
+        if (canPassThroughUpi && (result.riskLevel == RiskLevel.SAFE || result.riskLevel == RiskLevel.WARNING)) {
+            if (result.riskLevel == RiskLevel.SAFE) {
+                Button(
+                    onClick = { launchExternalUpiApp() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ColorSafe)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.open_in_upi_app))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.open_in_upi_app))
+                }
+            } else {
+                OutlinedButton(
+                    onClick = { showWarningConfirmDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                ) {
+                    Icon(Icons.Default.Warning, contentDescription = "Proceed carefully", tint = ColorWarning)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Proceed Carefully in UPI App", color = ColorWarning)
+                }
+            }
+            if (upiLaunchError != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(upiLaunchError!!, style = MaterialTheme.typography.bodySmall, color = ColorHigh)
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
         Card(
             colors = CardDefaults.cardColors(containerColor = palette.container),
             shape = RoundedCornerShape(16.dp),
@@ -338,7 +421,6 @@ fun ResultScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // ── Detection Analysis ───────────────────────────
         SectionCard(title = "Security Intelligence Analysis") {
             Text(
                 result.humanExplanation,
@@ -361,7 +443,6 @@ fun ResultScreen(
             }
         }
 
-        // ── Scam Chain Stages ────────────────────────────
         if (result.scamChainNodes.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             SectionCard(title = "Reconstructed Threat Stages (${result.scamChainNodes.size} steps)", tint = ColorHigh) {
@@ -390,7 +471,6 @@ fun ResultScreen(
             }
         }
 
-        // ── Expandable Evidence Pack ─────────────────────
         if (result.evidenceItems.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             ElevatedCard(
@@ -440,11 +520,11 @@ fun ResultScreen(
 
         Spacer(Modifier.height(20.dp))
 
-        // ── INCIDENT RESPONSE ACTIONS ────────────────────
         Text(
             "Incident Response Actions",
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(Modifier.height(8.dp))
 
@@ -456,7 +536,7 @@ fun ResultScreen(
             ) {
                 Icon(Icons.Default.StopCircle, null)
                 Spacer(Modifier.width(8.dp))
-                Text("DO NOT PROCEED — STOP TRANSACTION")
+                Text(stringResource(R.string.stop_transaction))
             }
 
             Spacer(Modifier.height(8.dp))
@@ -471,9 +551,22 @@ fun ResultScreen(
             }
 
             Spacer(Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = {
+                    val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:1930"))
+                    runCatching { context.startActivity(dialIntent) }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Call, contentDescription = stringResource(R.string.dial_1930))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.dial_1930))
+            }
+
+            Spacer(Modifier.height(8.dp))
         }
 
-        // ── VERDICT CALIBRATION FEEDBACK ────────────────
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
@@ -482,7 +575,7 @@ fun ResultScreen(
             Column(modifier = Modifier.padding(16.dp)) {
                 if (!feedbackRecorded) {
                     Text(
-                        "Help Calibrate Protection",
+                        "Help Improve Accuracy",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -508,10 +601,7 @@ fun ResultScreen(
                             Text("🛡️ Saved Me", style = MaterialTheme.typography.labelMedium)
                         }
                         OutlinedButton(
-                            onClick = {
-                                viewModel.submitFeedback(result.scanId, result.recipientVpa, isConfirmedFraud = false)
-                                feedbackRecorded = true
-                            },
+                            onClick = { showFalseAlarmDialog = true },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp)
                         ) {
@@ -525,7 +615,7 @@ fun ResultScreen(
                     ) {
                         Icon(Icons.Default.CheckCircle, null, tint = ColorSafe, modifier = Modifier.size(20.dp))
                         Text(
-                            "Thank you for calibrating RefGuard!",
+                            "Thank you for your feedback!",
                             style = MaterialTheme.typography.bodySmall,
                             color = ColorSafe,
                             fontWeight = FontWeight.SemiBold
@@ -537,7 +627,6 @@ fun ResultScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // ── Action Buttons ───────────────────────────────
         Button(
             onClick = onScanAnother,
             modifier = Modifier.fillMaxWidth(),
@@ -550,7 +639,6 @@ fun ResultScreen(
 
         Spacer(Modifier.height(8.dp))
 
-        // ── Mode 1: Share Warning Advisory (Family/Groups)
         OutlinedButton(
             onClick = {
                 val shareText = buildString {
@@ -559,14 +647,13 @@ fun ResultScreen(
                     append("Warning: ${result.detectedSummary}\n")
                     append("Action: ${result.userInstruction}\n\n")
                     append("Why: ${result.whyItMatters}\n")
-                    append("\nVerified by RefGuard India UPI Protection Shield.")
+                    append("\nChecked on-device with RefGuard.")
                 }
-                val sendIntent = Intent().apply {
-                    action = Intent.ACTION_SEND
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
                     putExtra(Intent.EXTRA_TEXT, shareText)
                     type = "text/plain"
                 }
-                context.startActivity(Intent.createChooser(sendIntent, "Share Scam Warning"))
+                runCatching { context.startActivity(Intent.createChooser(sendIntent, "Share Scam Warning")) }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -577,7 +664,6 @@ fun ResultScreen(
 
         Spacer(Modifier.height(8.dp))
 
-        // ── Mode 2: Share Evidence Summary (Cybercrime / Bank Support)
         OutlinedButton(
             onClick = {
                 val evidenceSummary = buildString {
@@ -589,15 +675,13 @@ fun ResultScreen(
                     if (result.recipientVpa != null) append("Target VPA: ${result.recipientVpa}\n")
                     if (result.mismatchAmount != null) append("Amount: ₹${result.mismatchAmount}\n")
                     if (result.signals.isNotEmpty()) append("Signals: ${result.signals.joinToString(", ")}\n")
-                    append("\nEvidence Pack Hash: ${result.evidenceItems.size} items attached.\n")
                     append("Generated for submission to National Cybercrime Helpline 1930 / cybercrime.gov.in")
                 }
-                val sendIntent = Intent().apply {
-                    action = Intent.ACTION_SEND
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
                     putExtra(Intent.EXTRA_TEXT, evidenceSummary)
                     type = "text/plain"
                 }
-                context.startActivity(Intent.createChooser(sendIntent, "Share Formal Evidence Summary"))
+                runCatching { context.startActivity(Intent.createChooser(sendIntent, "Share Formal Evidence Summary")) }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -611,12 +695,14 @@ fun ResultScreen(
         OutlinedButton(
             onClick = {
                 viewModel.saveInvestigationManually(result)
+                savedToHistory = true
             },
+            enabled = !savedToHistory,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(Icons.Default.BookmarkBorder, null)
+            Icon(if (savedToHistory) Icons.Default.Check else Icons.Default.BookmarkBorder, null)
             Spacer(Modifier.width(8.dp))
-            Text("Save Investigation to History")
+            Text(if (savedToHistory) "Saved to Local History" else "Save Investigation to History")
         }
 
         Spacer(Modifier.height(8.dp))
@@ -627,21 +713,54 @@ fun ResultScreen(
         ) {
             Icon(Icons.Default.Flag, null)
             Spacer(Modifier.width(8.dp))
-            Text("Report Indicator to Community")
+            Text("Prepare Redacted Report")
         }
 
+        Spacer(Modifier.height(16.dp))
+        Text(
+            stringResource(R.string.disclaimer_short),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(24.dp))
     }
 
-    // ── Transaction Stopped Safely Dialog ─────────────
+    if (showWarningConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showWarningConfirmDialog = false },
+            title = { Text("Verify Before Paying") },
+            text = {
+                Text(
+                    "RefGuard marked this request as Caution (${result.riskScore}/100). " +
+                        "Only continue if you personally know and trust the payee, and verify the recipient name inside your UPI app before entering your PIN."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showWarningConfirmDialog = false
+                        launchExternalUpiApp()
+                    }
+                ) {
+                    Text("Open UPI App")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showWarningConfirmDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     if (showStoppedDialog) {
         AlertDialog(
             onDismissRequest = { showStoppedDialog = false },
             title = { Text("Transaction Stopped Safely") },
             text = {
                 Text(
-                    "You have decided not to proceed. RefGuard has recorded this threat signature to keep you and your network protected.\n\n" +
-                    "Remember: Never enter your UPI PIN on unverified requests.",
+                    "You chose not to proceed. Keep your UPI PIN private.\n\n" +
+                        "Remember: You never need to enter a UPI PIN or scan a QR code to receive money.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -653,7 +772,6 @@ fun ResultScreen(
         )
     }
 
-    // ── What Should I Do? Guidance Dialog ────────────
     if (showGuidanceDialog) {
         AlertDialog(
             onDismissRequest = { showGuidanceDialog = false },
@@ -666,8 +784,8 @@ fun ResultScreen(
                     Text("2. Block & Report Sender", fontWeight = FontWeight.Bold)
                     Text("Block the contact in WhatsApp, SMS, or Telegram immediately.", style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
-                    Text("3. Why It Matters", fontWeight = FontWeight.Bold)
-                    Text(result.whyItMatters.ifBlank { "Immediately call National Cybercrime Helpline 1930 or visit cybercrime.gov.in within 24 hours." }, style = MaterialTheme.typography.bodySmall)
+                    Text("3. Call 1930 if Money Was Deducted", fontWeight = FontWeight.Bold)
+                    Text("Call National Cybercrime Helpline 1930 or file on cybercrime.gov.in immediately.", style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = {
@@ -678,7 +796,28 @@ fun ResultScreen(
         )
     }
 
-    // ── Community Report Dialog ───────────────────────
+    if (showFalseAlarmDialog) {
+        FalseAlarmDialog(
+            scanResult = result,
+            onShare = { redactedSummary ->
+                viewModel.submitFeedback(result.scanId, result.recipientVpa, isConfirmedFraud = false, comments = redactedSummary)
+                feedbackRecorded = true
+                showFalseAlarmDialog = false
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    putExtra(Intent.EXTRA_TEXT, redactedSummary)
+                    type = "text/plain"
+                }
+                runCatching { context.startActivity(Intent.createChooser(sendIntent, "Share False Alarm Feedback")) }
+            },
+            onRecordLocally = {
+                viewModel.submitFeedback(result.scanId, result.recipientVpa, isConfirmedFraud = false)
+                feedbackRecorded = true
+                showFalseAlarmDialog = false
+            },
+            onDismiss = { showFalseAlarmDialog = false }
+        )
+    }
+
     if (showReportDialog) {
         ReportDialog(
             scanResult = result,
@@ -692,6 +831,59 @@ fun ResultScreen(
             }
         )
     }
+}
+
+@Composable
+private fun FalseAlarmDialog(
+    scanResult: ScanResult,
+    onShare: (String) -> Unit,
+    onRecordLocally: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val safeInd = remember(scanResult) { CommunityReportSanitizer.safeIndicator(scanResult) }
+    var note by remember {
+        mutableStateOf(
+            buildString {
+                append("RefGuard False Alarm Report\n")
+                append("Verdict: ${scanResult.riskLevel} (${scanResult.riskScore}/100)\n")
+                if (safeInd.isNotBlank()) append("VPA/Host: $safeInd\n")
+                append("Signals: ${scanResult.signals.joinToString(", ")}\n")
+                append("Example pattern (edit to remove names/phones/accounts): ")
+            }
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Report False Alarm (Optional)") },
+        text = {
+            Column {
+                Text(
+                    "Remove any personal details (names, phone numbers, account numbers) before sharing. Nothing leaves your phone unless you tap Share.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(600) },
+                    minLines = 4,
+                    maxLines = 6,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onShare(note.trim()) }) {
+                Text("Share Redacted")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onRecordLocally) {
+                Text("Dismiss")
+            }
+        }
+    )
 }
 
 @Composable
@@ -709,7 +901,8 @@ private fun SectionCard(
                 title,
                 style = MaterialTheme.typography.labelLarge,
                 color = tint,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() }
             )
             Spacer(Modifier.height(8.dp))
             content()
@@ -725,12 +918,13 @@ private fun ReportDialog(
     onSubmit: (indicator: String, category: String, desc: String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var indicator by remember { mutableStateOf(CommunityReportSanitizer.safeIndicator(scanResult)) }
     var description by remember { mutableStateOf("") }
-    val indicator = scanResult.recipientVpa ?: scanResult.evidenceItems.firstOrNull()?.data ?: "unknown"
+    val context = LocalContext.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Report Scam to Community") },
+        title = { Text("Prepare Redacted Scam Report") },
         text = {
             Column {
                 when (reportState) {
@@ -741,7 +935,7 @@ private fun ReportDialog(
                     }
                     is ReportUiState.Success -> {
                         Text(
-                            "✓ Report submitted (ID: ${(reportState as ReportUiState.Success).reportId}). Thank you for helping protect the community.",
+                            "✓ Redacted draft ready. Nothing is sent automatically unless you share it.",
                             color = ColorSafe
                         )
                     }
@@ -750,14 +944,24 @@ private fun ReportDialog(
                     }
                     else -> {
                         Text(
-                            "Describe what you observed (do NOT include PINs, OTPs, or passwords).",
+                            "Enter only a suspicious VPA or domain. Remove any personal names, phone numbers, OTPs, or full SMS text.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
+                            value = indicator,
+                            onValueChange = { indicator = it.take(120) },
+                            label = { Text("Suspicious VPA or Domain (optional)") },
+                            placeholder = { Text("e.g. fraud-desk@ybl") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(
                             value = description,
                             onValueChange = { description = it.take(500) },
+                            label = { Text("What happened?") },
                             placeholder = { Text("e.g. Pretended to be electricity department...") },
                             minLines = 3,
                             maxLines = 5,
@@ -770,9 +974,22 @@ private fun ReportDialog(
         confirmButton = {
             if (reportState is ReportUiState.Idle || reportState is ReportUiState.Error) {
                 TextButton(
-                    onClick = { onSubmit(indicator, "PAYMENT_SCAM", description) },
-                    enabled = description.isNotBlank()
-                ) { Text("Submit") }
+                    onClick = {
+                        onSubmit(indicator.trim(), "PAYMENT_SCAM", description.trim())
+                        val shareDraft = buildString {
+                            append("RefGuard Redacted Scam Report\n")
+                            if (indicator.isNotBlank()) append("Indicator: ${indicator.trim()}\n")
+                            append("Risk: ${scanResult.riskLevel} (${scanResult.riskScore}/100)\n")
+                            append("Summary: ${description.trim()}")
+                        }
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            putExtra(Intent.EXTRA_TEXT, shareDraft)
+                            type = "text/plain"
+                        }
+                        runCatching { context.startActivity(Intent.createChooser(sendIntent, "Share Redacted Report")) }
+                    },
+                    enabled = description.isNotBlank() || indicator.isNotBlank()
+                ) { Text("Share") }
             } else if (reportState is ReportUiState.Success) {
                 TextButton(onClick = onDismiss) { Text("Close") }
             }
@@ -785,7 +1002,6 @@ private fun ReportDialog(
     )
 }
 
-// ── Risk palette helper ──────────────────────────────────
 data class RiskPalette(
     val label: String,
     val primary: Color,
@@ -800,4 +1016,3 @@ fun riskPalette(level: RiskLevel): RiskPalette = when (level) {
     RiskLevel.CRITICAL -> RiskPalette("CRITICAL — SCAM", ColorCritical, ColorCriticalContainer, Icons.Default.Dangerous)
     RiskLevel.UNKNOWN -> RiskPalette("Unknown", Color.Gray, Color.LightGray, Icons.AutoMirrored.Filled.HelpOutline)
 }
-

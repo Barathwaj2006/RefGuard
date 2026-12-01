@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TODO: Review all warning phrases with a native Hindi speaker before production rollout -->
+<resources>
+    <string name="app_name">RefGuard</string>
+    <string name="analyze_content">सामग्री जांचें</string>
+    <string name="scan_qr">QR स्कैन करें</string>
+    <string name="paste_clip">क्लिपबोर्ड पेस्ट करें</string>
+    <string name="dial_1930">1930 साइबर हेल्पलाइन पर कॉल करें</string>
+    <string name="stop_transaction">आगे न बढ़ें — लेन-देन रोकें</string>
+    <string name="open_in_upi_app">UPI ऐप में खोलें</string>
+    <string name="pin_never_receives">UPI पिन न डालें। पैसे पाने के लिए कभी भी UPI पिन डालने या QR स्कैन करने की ज़रूरत नहीं होती।</string>
+    <string name="disclaimer_short" formatted="false">अस्वीकरण: RefGuard डिवाइस पर जांच से जोखिम कम करता है, लेकिन किसी भी भुगतान के 100% सुरक्षित होने की गारंटी नहीं दे सकता।</string>
+</resources>

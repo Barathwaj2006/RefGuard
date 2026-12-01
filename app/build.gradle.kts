@@ -1,4 +1,5 @@
-import java.util.Base64
+import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -6,64 +7,48 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun signingProp(envName: String, localKey: String): String? =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: localProps.getProperty(localKey)?.takeIf { it.isNotBlank() }
+
+val releaseStorePath = signingProp("RELEASE_KEYSTORE_PATH", "release.storeFile")
+val releaseStorePassword = signingProp("KEYSTORE_PASSWORD", "release.storePassword")
+val releaseKeyAlias = signingProp("KEY_ALIAS", "release.keyAlias")
+val releaseKeyPassword = signingProp("KEY_PASSWORD", "release.keyPassword")
+val hasReleaseSigning = !releaseStorePath.isNullOrBlank() &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank() &&
+    file(releaseStorePath).exists()
+
 android {
     namespace = "com.refguard.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.aistudio.refguard.upiprot"
+        applicationId = "com.barathwaj.refguard"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Integration server URL - can be overridden per build variant
-        buildConfigField("String", "SCAN_API_BASE_URL", "\"https://refguard-api-hackathon-demo.onrender.com/\"")
     }
 
     signingConfigs {
-        create("release") {
-            // Check for custom release keystore file or fallback to standard secure signing
-            val keystoreFile = file("release.keystore")
-            if (keystoreFile.exists()) {
-                storeFile = keystoreFile
-                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "refguard_release_2026"
-                keyAlias = System.getenv("KEY_ALIAS") ?: "refguard"
-                keyPassword = System.getenv("KEY_PASSWORD") ?: "refguard_release_2026"
-            } else {
-                val debugConfig = getByName("debug")
-                val rootKeystoreB64 = rootProject.file("debug.keystore.base64")
-                if (rootKeystoreB64.exists() && (debugConfig.storeFile == null || !debugConfig.storeFile!!.exists())) {
-                    val decodedKeystore = file("${project.layout.buildDirectory.get().asFile}/generated_debug.keystore")
-                    decodedKeystore.parentFile?.mkdirs()
-                    if (!decodedKeystore.exists()) {
-                        val bytes = Base64.getDecoder().decode(rootKeystoreB64.readText().trim())
-                        decodedKeystore.writeBytes(bytes)
-                    }
-                    storeFile = decodedKeystore
-                } else {
-                    val debugStoreFile = debugConfig.storeFile ?: file(System.getProperty("user.home") + "/.android/debug.keystore")
-                    if (!debugStoreFile.exists()) {
-                        debugStoreFile.parentFile?.mkdirs()
-                        Runtime.getRuntime().exec(arrayOf(
-                            "keytool", "-genkey", "-v", 
-                            "-keystore", debugStoreFile.absolutePath, 
-                            "-storepass", "android", 
-                            "-alias", "androiddebugkey", 
-                            "-keypass", "android", 
-                            "-keyalg", "RSA", 
-                            "-keysize", "2048", 
-                            "-validity", "10000",
-                            "-dname", "CN=Android Debug,O=Android,C=US"
-                        )).waitFor()
-                    }
-                    storeFile = debugStoreFile
-                }
-                storePassword = debugConfig.storePassword
-                keyAlias = debugConfig.keyAlias
-                keyPassword = debugConfig.keyPassword
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
@@ -75,7 +60,9 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isCrunchPngs = false
             isMinifyEnabled = true
             proguardFiles(
@@ -90,12 +77,20 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "11"
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
@@ -149,6 +144,9 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.arch.core.testing)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 
     // Android instrumented tests
     androidTestImplementation(libs.androidx.test.runner)

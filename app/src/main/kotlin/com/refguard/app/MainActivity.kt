@@ -28,7 +28,8 @@ class MainActivity : ComponentActivity() {
         val app = application as RefGuardApplication
         viewModel = ScanViewModel(
             apiService = app.apiService,
-            offlineQueue = app.offlineQueue
+            offlineQueue = app.offlineQueue,
+            historyManager = app.historyManager
         )
 
         handleIntent(intent)

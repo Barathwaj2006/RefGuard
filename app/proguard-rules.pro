@@ -1,8 +1,10 @@
-﻿# RefGuard Release ProGuard Rules
+# RefGuard Release ProGuard Rules
 
-# Preserve RefGuard API and Domain Models for serialization/deserialization
+# Preserve RefGuard API, Domain, Edge Model, and History Models for serialization/deserialization
 -keep class com.refguard.app.api.** { *; }
 -keep class com.refguard.app.domain.** { *; }
+-keep class com.refguard.app.edge.EdgeModelAsset { *; }
+-keep class com.refguard.app.history.HistoryItem { *; }
 -keep class com.refguard.platform.models.** { *; }
 
 # Gson serialization rules

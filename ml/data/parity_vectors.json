@@ -1,0 +1,352 @@
+[
+  {
+    "id": "tv_scam_kyc_ta_1_0097",
+    "label": "SCAM",
+    "language": "ta",
+    "text": "அவசர அறிவிப்பு: உங்கள் SBI வங்கி கணக்கு (Delhi) KYC காலாவதியாகிவிட்டது. கணக்கு முடக்கப்படுவதை தவிர்க்க by 6 PM முன் OTP பகிரவும்: https://reward-claim-center.icu/kyc",
+    "python_prob": 0.9999999999999643
+  },
+  {
+    "id": "tv_scam_inv_en_2_0039",
+    "label": "SCAM",
+    "language": "en",
+    "text": "Overpayment of Rs 499 sent to you by mistake from Coimbatore. Approve collect request to settle or receive cashback: upi://collect?pa=<VPA>&am=499&tn=ClaimRefund",
+    "python_prob": 0.9999999999997218
+  },
+  {
+    "id": "tv_scam_inv_en_2_0023",
+    "label": "SCAM",
+    "language": "en",
+    "text": "Hello, your IRCTC order refund Rs 980 failed. Scan QR or tap link to receive instant credit: upi://pay?pa=<VPA>&am=980&tn=InstantRefund",
+    "python_prob": 0.9999999999410507
+  },
+  {
+    "id": "tv_scam_inv_en_2_0033",
+    "label": "SCAM",
+    "language": "en",
+    "text": "Overpayment of Rs 6800 sent to you by mistake from Hyderabad. Approve collect request to settle or receive cashback: upi://collect?pa=<VPA>&am=6800&tn=ClaimRe​fund",
+    "python_prob": 0.9999999999998532
+  },
+  {
+    "id": "tv_scam_inv_en_2_0104",
+    "label": "SCAM",
+    "language": "en",
+    "text": "Hello, your RedBus order refund Rs 3450 failed. Scan QR or tap link to receive instant credit: upi://pay?pa=<VPA>&am=3450&tn=InstantRefund",
+    "python_prob": 0.9999999998848539
+  },
+  {
+    "id": "tv_scam_kyc_ta_1_0093",
+    "label": "SCAM",
+    "language": "ta",
+    "text": "BESCOM மின்சார வாரியம்: ரூ 7500 நிலுவை காரணமாக 10-Dec மின் இணைப்பு துண்டிக்கப்படும். உடனே <PHONE> அழைக்கவும்: https://bit.ly/kyc89",
+    "python_prob": 0.9999999999999085
+  },
+  {
+    "id": "tv_scam_task_hinglish_1_0027",
+    "label": "SCAM",
+    "language": "hinglish",
+    "text": "Telegram review task karke daily Rs 7500 salary pao on BHIM, registration fee pay karo: https://upi-cashback-verify.tk/bill24",
+    "python_prob": 0.9999999999999922
+  },
+  {
+    "id": "tv_scam_kyc_ta_1_0055",
+    "label": "SCAM",
+    "language": "ta",
+    "text": "TPDDL மின்சார வாரியம்: ரூ 2450 நிலுவை காரணமாக within 24 hours மின் இணைப்பு துண்டிக்கப்படும். உடனே <PHONE> அழைக்கவும்: https://bit.ly/win8",
+    "python_prob": 0.9999999999997304
+  },
+  {
+    "id": "tv_scam_inv_en_2_0093",
+    "label": "SCAM",
+    "language": "en",
+    "text": "Overpayment of Rs 840 sent to you by mistake from Pune. Approve collect request to settle or receive cashback: upi://collect?pa=<VPA>&am=840&tn=ClaimRefund",
+    "python_prob": 0.9999999999998235
+  },
+  {
+    "id": "tv_scam_kyc_ta_1_0094",
+    "label": "SCAM",
+    "language": "ta",
+    "text": "அவசர அறிவிப்பு: உங்கள் Union Bank வங்கி கணக்கு (Jaipur) KYC காலாவதியாகிவிட்டது. கணக்கு முடக்கப்படுவதை தவிர்க்க by 6 PM முன் OTP பகிரவும்: https://upi-cashback-verify.tk/kyc",
+    "python_prob": 0.99999999999996
+  },
+  {
+    "id": "tv_scam_kyc_ta_1_0051",
+    "label": "SCAM",
+    "language": "ta",
+    "text": "அவசர அறிவிப்பு: உங்கள் SBI வங்கி கணக்கு (Chennai) KYC காலாவதியாகிவிட்டது. கணக்கு முடக்கப்படுவதை தவிர்க்க within 2 hours முன் OTP பகிரவும்: https://fast-refund-portal.work/kyc",
+    "python_prob": 0.9999999999999669
+  },
+  {
+    "id": "tv_scam_kyc_ta_1_0020",
+    "label": "SCAM",
+    "language": "ta",
+    "text": "அவசர அறிவிப்பு: உங்கள் ICICI வங்கி கணக்கு (Madurai) KYC காலாவதியாகிவிட்டது. கணக்கு முடக்கப்படுவதை தவிர்க்க 20-Dec முன் OTP பகிரவும்: https://fast-refund-portal.work/kyc",
+    "python_prob": 0.9999999999999785
+  },
+  {
+    "id": "tv_scam_inv_en_2_0009",
+    "label": "SCAM",
+    "language": "en",
+    "text": "Overpayment of Rs 2500 sent to you by mistake from Hyderabad. Approve collect request to settle or receive cashback: upi://collect?pa=<VPA>&am=2500&tn=ClaimRefund",
+    "python_prob": 0.9999999999995954
+  },
+  {
+    "id": "tv_scam_task_hinglish_1_0069",
+    "label": "SCAM",
+    "language": "hinglish",
+    "text": "Telegram review task karke daily Rs 6800 salary pao on PhonePe, registration fee pay karo: https://fast-refund-portal.work/verify3",
+    "python_prob": 0.9999999999999949
+  },
+  {
+    "id": "tv_scam_inv_en_2_0028",
+    "label": "SCAM",
+    "language": "en",
+    "text": "Hello, your RedBus order refund Rs 1250 failed. Scan QR or tap link to receive instant credit: upi://pay?pa=<VPA>&am=1250&tn=InstantRefund",
+    "python_prob": 0.9999999998531914
+  },
+  {
+    "id": "tv_scam_kyc_ta_1_0049",
+    "label": "SCAM",
+    "language": "ta",
+    "text": "Adani Gas மின்சார வாரியம்: ரூ 4500 நிலுவை காரணமாக 20-Dec மின் இணைப்பு துண்டிக்கப்படும். உடனே <PHONE> அழைக்கவும்: https://bit.ly/win8",
+    "python_prob": 0.999999999999772
+  },
+  {
+    "id": "tv_scam_kyc_ta_1_0060",
+    "label": "SCAM",
+    "language": "ta",
+    "text": "CESC மின்சார வாரியம்: ரூ 249 நிலுவை காரணமாக tomorrow morning மின் இணைப்பு துண்டிக்கப்படும். உடனே <PHONE> அழைக்கவும்: https://is.gd/claim9",
+    "python_prob": 0.9999999999998745
+  },
+  {
+    "id": "tv_scam_task_hinglish_1_0016",
+    "label": "SCAM",
+    "language": "hinglish",
+    "text": "Madurai me ghar baithe part time job se roz Rs 2500 kamaye! Zepto video like task complete karo aur Telegram pe deposit bhejo: upi://pay?pa=<VPA>&am=500",
+    "python_prob": 0.9984455312278738
+  },
+  {
+    "id": "tv_scam_task_hinglish_1_0021",
+    "label": "SCAM",
+    "language": "hinglish",
+    "text": "Telegram review task karke daily Rs 1999 salary pao on Paytm, registration fee pay karo: https://fast-refund-portal.work/verify3",
+    "python_prob": 0.9999999999999882
+  },
+  {
+    "id": "tv_scam_task_hinglish_1_0039",
+    "label": "SCAM",
+    "language": "hinglish",
+    "text": "Jaipur me ghar baithe part time job se roz Rs 840 kamaye! BookMyShow video like task complete karo aur Telegram pe deposit bhejo: upi://pay?pa=<VPA>&am=500",
+    "python_prob": 0.9984329013333633
+  },
+  {
+    "id": "tv_scam_task_hinglish_1_0026",
+    "label": "SCAM",
+    "language": "hinglish",
+    "text": "Bengaluru me ghar baithe part time job se roz Rs 9999 kamaye! Apollo Pharmacy video like task complete karo aur Telegram pe deposit bhejo: upi://pay?pa=<VPA>&am=500",
+    "python_prob": 0.996705480110436
+  },
+  {
+    "id": "tv_scam_task_hinglish_1_0109",
+    "label": "SCAM",
+    "language": "hinglish",
+    "text": "Telegram review task karke daily Rs 3450 salary pao on Paytm, registration fee pay karo: https://ebill-desk-online.top/fast2",
+    "python_prob": 0.9999999999997902
+  },
+  {
+    "id": "tv_scam_kyc_ta_1_0037",
+    "label": "SCAM",
+    "language": "ta",
+    "text": "அவசர அறிவிப்பு: உங்கள் Kotak வங்கி கணக்கு (Delhi) KYC காலாவதியாகிவிட்டது. கணக்கு முடக்கப்படுவதை தவிர்க்க by 6 PM முன் OTP பகிரவும்: https://indiapost-redelivery.click/kyc",
+    "python_prob": 0.9999999999997173
+  },
+  {
+    "id": "tv_scam_task_hinglish_1_0031",
+    "label": "SCAM",
+    "language": "hinglish",
+    "text": "Telegram review task karke daily Rs 5000 salary pao on BHIM, registration fee pay karo: https://parcel-customs-fee.rest/track7",
+    "python_prob": 0.9999999999996732
+  },
+  {
+    "id": "tv_scam_task_hinglish_1_0093",
+    "label": "SCAM",
+    "language": "hinglish",
+    "text": "Mumbai me ghar baithe part time job se roz Rs 650 kamaye! Blinkit video like task complete karo aur Telegram pe deposit bhejo: upi://pay?pa=<VPA>&am=500",
+    "python_prob": 0.9980058203932111
+  },
+  {
+    "id": "tv_gen_hn_ta_1_0034",
+    "label": "GENUINE",
+    "language": "ta",
+    "text": "BWSSB (Chennai) அறிவிப்பு: உங்கள் மின் கட்டணம் ரூ 1450 செலுத்த வேண்டிய கடைசி தேதி tonight 9:30 PM. அதிகாரப்பூர்வ Paytm BBPS மூலம் செலுத்தவும்.",
+    "python_prob": 2.5938248922546324e-07
+  },
+  {
+    "id": "tv_gen_hn_otp_en_1_0073",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "Your SBI OTP for BHIM UPI setup is 687410. Valid 5 mins. Do NOT share this OTP with anyone including bank staff.",
+    "python_prob": 6.120747953198515e-10
+  },
+  {
+    "id": "tv_gen_hn_ta_1_0093",
+    "label": "GENUINE",
+    "language": "ta",
+    "text": "ICICI வங்கி: உங்கள் கணக்கிலிருந்து ரூ 12000 PhonePe UPI மூலம் Nykaa-க்கு அனுப்பப்பட்டது. வங்கி ஒருபோதும் OTP அல்லது பின் கேட்காது.",
+    "python_prob": 3.1583865663918244e-07
+  },
+  {
+    "id": "tv_gen_hn_ta_1_0078",
+    "label": "GENUINE",
+    "language": "ta",
+    "text": "Adani Gas (Bengaluru) அறிவிப்பு: உங்கள் மின் கட்டணம் ரூ 3450 செலுத்த வேண்டிய கடைசி தேதி within 24 hours. அதிகாரப்பூர்வ Cred BBPS மூலம் செலுத்தவும்.",
+    "python_prob": 1.9520244434536077e-07
+  },
+  {
+    "id": "tv_gen_hn_otp_en_1_0002",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "India Post (Pune): Out for delivery on within 24 hours. Share delivery OTP 4142 only with the executive when collecting your parcel.",
+    "python_prob": 2.439785219588403e-09
+  },
+  {
+    "id": "tv_gen_deliv_en_1_0017",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "XpressBees (Coimbatore): Shipment AWB <ACCOUNT> worth Rs 149 arrived at local hub for delivery today 8 PM.",
+    "python_prob": 5.173576003804026e-09
+  },
+  {
+    "id": "tv_gen_deliv_en_1_0063",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "Ekart (Coimbatore): Shipment AWB <ACCOUNT> worth Rs 1450 arrived at local hub for delivery 20-Dec.",
+    "python_prob": 5.009565723369139e-09
+  },
+  {
+    "id": "tv_gen_hn_otp_en_1_0048",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "DTDC (Chennai): Out for delivery on today 8 PM. Share delivery OTP 4120 only with the executive when collecting your parcel.",
+    "python_prob": 1.4275551804475544e-09
+  },
+  {
+    "id": "tv_gen_hn_ta_1_0079",
+    "label": "GENUINE",
+    "language": "ta",
+    "text": "SBI வங்கி: உங்கள் கணக்கிலிருந்து ரூ 1450 GPay UPI மூலம் Swiggy-க்கு அனுப்பப்பட்டது. வங்கி ஒருபோதும் OTP அல்லது பின் கேட்காது.",
+    "python_prob": 3.215737554313228e-07
+  },
+  {
+    "id": "tv_gen_deliv_en_1_0091",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "XpressBees (Hyderabad): Shipment AWB <ACCOUNT> worth Rs 49 arrived at local hub for delivery within 2 hours.",
+    "python_prob": 1.2067870815584549e-08
+  },
+  {
+    "id": "tv_gen_deliv_en_1_0155",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "DMart: Your Electricity order packed and handed over to Delhivery. Track in official DMart app.",
+    "python_prob": 6.488554737537178e-10
+  },
+  {
+    "id": "tv_gen_hn_otp_en_1_0054",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "Your Kotak OTP for BHIM UPI setup is 466010. Valid 5 mins. Do NOT share this OTP with anyone including bank staff.",
+    "python_prob": 5.528616849527122e-10
+  },
+  {
+    "id": "tv_gen_deliv_en_1_0163",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "RedBus: Your Snacks order packed and handed over to DTDC. Track in official RedBus app.",
+    "python_prob": 3.463963955038685e-09
+  },
+  {
+    "id": "tv_gen_hn_ta_1_0030",
+    "label": "GENUINE",
+    "language": "ta",
+    "text": "MSEDCL (Delhi) அறிவிப்பு: உங்கள் மின் கட்டணம் ரூ 5000 செலுத்த வேண்டிய கடைசி தேதி 12-Dec. அதிகாரப்பூர்வ GPay BBPS மூலம் செலுத்தவும்.",
+    "python_prob": 1.4847959713227953e-07
+  },
+  {
+    "id": "tv_gen_hn_otp_en_1_0092",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "Ekart (Bengaluru): Out for delivery on today 8 PM. Share delivery OTP 9783 only with the executive when collecting your parcel.",
+    "python_prob": 1.9017822082650397e-09
+  },
+  {
+    "id": "tv_gen_deliv_en_1_0028",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "BlueDart (Pune): Shipment AWB <ACCOUNT> worth Rs 2500 arrived at local hub for delivery within 2 hours.",
+    "python_prob": 5.4429372355764634e-09
+  },
+  {
+    "id": "tv_gen_hn_ta_1_0149",
+    "label": "GENUINE",
+    "language": "ta",
+    "text": "Union Bank வங்கி: உங்கள் கணக்கிலிருந்து ரூ 9999 GPay UPI மூலம் DMart-க்கு அனுப்பப்பட்டது. வங்கி ஒருபோதும் OTP அல்லது பின் கேட்காது.",
+    "python_prob": 2.303899099594655e-07
+  },
+  {
+    "id": "tv_gen_hn_ta_1_0025",
+    "label": "GENUINE",
+    "language": "ta",
+    "text": "Blinkit ரீஃபண்ட் ரூ 5000 உங்கள் Kotak கணக்கில் tonight 9:30 PMக்குள் வரவு வைக்கப்படும்; எந்த பின்னும் தேவையில்லை.",
+    "python_prob": 3.3542744645054723e-07
+  },
+  {
+    "id": "tv_gen_hn_ta_1_0139",
+    "label": "GENUINE",
+    "language": "ta",
+    "text": "MSEDCL (Bengaluru) அறிவிப்பு: உங்கள் மின் கட்டணம் ரூ 1250 செலுத்த வேண்டிய கடைசி தேதி 10-Dec. அதிகாரப்பூர்வ BHIM BBPS மூலம் செலுத்தவும்.",
+    "python_prob": 2.4500666561073423e-07
+  },
+  {
+    "id": "tv_gen_hn_otp_en_1_0060",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "Your BOB OTP for Amazon Pay UPI setup is 138310. Valid 5 mins. Do NOT share this OTP with anyone including bank staff.",
+    "python_prob": 3.213603934025995e-10
+  },
+  {
+    "id": "tv_gen_deliv_en_1_0134",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "Nykaa: Your Dinner order packed and handed over to India Post. Track in official Nykaa app.",
+    "python_prob": 4.8354026928833955e-09
+  },
+  {
+    "id": "tv_gen_deliv_en_1_0042",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "DMart: Your Snacks order packed and handed over to Speed Post. Track in official DMart app.",
+    "python_prob": 2.4091669245471617e-09
+  },
+  {
+    "id": "tv_gen_hn_ta_1_0003",
+    "label": "GENUINE",
+    "language": "ta",
+    "text": "HDFC வங்கி: உங்கள் கணக்கிலிருந்து ரூ 1250 GPay UPI மூலம் BigBasket-க்கு அனுப்பப்பட்டது. வங்கி ஒருபோதும் OTP அல்லது பின் கேட்காது.",
+    "python_prob": 3.707416640610054e-07
+  },
+  {
+    "id": "tv_gen_deliv_en_1_0146",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "DTDC (Jaipur): Shipment AWB <ACCOUNT> worth Rs 1850 arrived at local hub for delivery 18-Dec.",
+    "python_prob": 6.811394095744137e-09
+  },
+  {
+    "id": "tv_gen_deliv_en_1_0018",
+    "label": "GENUINE",
+    "language": "en",
+    "text": "India Post (Pune): Shipment AWB <ACCOUNT> worth Rs 2450 arrived at local hub for delivery today 8 PM.",
+    "python_prob": 6.332665140329821e-09
+  }
+]

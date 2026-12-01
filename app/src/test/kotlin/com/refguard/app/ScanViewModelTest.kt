@@ -1,8 +1,16 @@
 package com.refguard.app
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import com.refguard.app.api.*
+import com.refguard.app.api.FeedbackRequestDto
+import com.refguard.app.api.FeedbackResponseDto
+import com.refguard.app.api.RefGuardApiService
+import com.refguard.app.api.ReportResponseDto
+import com.refguard.app.api.ScanRequestDto
+import com.refguard.app.api.ScanResponseDto
+import com.refguard.app.api.ScamReportDto
+import com.refguard.app.domain.RiskLevel
 import com.refguard.app.queue.OfflineScanQueue
+import com.refguard.app.viewmodel.ReportUiState
 import com.refguard.app.viewmodel.ScanUiState
 import com.refguard.app.viewmodel.ScanViewModel
 import com.refguard.platform.models.ContentType
@@ -12,12 +20,17 @@ import com.refguard.platform.models.ScanRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.*
-import org.junit.*
-import org.junit.Assert.*
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
 import retrofit2.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
-import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScanViewModelTest {
@@ -33,23 +46,23 @@ class ScanViewModelTest {
     private var networkAvailable = true
 
     class FakeRefGuardApiService : RefGuardApiService {
-        var scanHandler: (suspend (ScanRequestDto) -> Response<ScanResponseDto>)? = null
         var scanCallCount = 0
-        var lastScanRequest: ScanRequestDto? = null
+        var reportCallCount = 0
+        var feedbackCallCount = 0
 
         override suspend fun scan(request: ScanRequestDto): Response<ScanResponseDto> {
             scanCallCount++
-            lastScanRequest = request
-            val handler = scanHandler ?: throw IllegalStateException("No scanHandler configured")
-            return handler(request)
+            throw AssertionError("Remote scan() must never be called in on-device v1.0")
         }
 
         override suspend fun report(report: ScamReportDto): Response<ReportResponseDto> {
-            return Response.success(ReportResponseDto("rep_123", "RECEIVED"))
+            reportCallCount++
+            throw AssertionError("Remote report() must never be called in on-device v1.0")
         }
 
         override suspend fun submitFeedback(feedback: FeedbackRequestDto): Response<FeedbackResponseDto> {
-            return Response.success(FeedbackResponseDto("RECEIVED", "s_001", "CONFIRMED_FRAUD", "Thanks"))
+            feedbackCallCount++
+            throw AssertionError("Remote submitFeedback() must never be called in on-device v1.0")
         }
     }
 
@@ -66,83 +79,72 @@ class ScanViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun makeScanResponse(severity: String = "LOW") = ScanResponseDto(
-        scan_id = "s_001",
-        timestamp = "2026-01-01T00:00:00Z",
-        risk_assessment = RiskAssessmentDto(
-            risk_score = 5, risk_severity = severity, confidence = 0.9,
-            signals = listOf("ok"), evidence_references = null,
-            human_explanation = "Fine", recommended_action = "Proceed"
-        ),
-        protection_decision = ProtectionDecisionDto(
-            action = "ALLOW", detected_summary = "Clean",
-            why_it_matters = "Safety", user_instruction = "Go ahead."
-        ),
-        payment_intent_mismatch = null,
-        scam_chain = null,
-        evidence_pack = null
+    private val validSafeRequest = ScanRequest(
+        ContentType.UPI_URI,
+        "upi://pay?pa=merchant@okaxis&pn=SuperStore&am=500.00&cu=INR",
+        "MANUAL_INPUT",
+        "2026-01-01T00:00:00Z"
     )
 
-    private val validRequest = ScanRequest(ContentType.TEXT, "test", "ctx", "2026-01-01T00:00:00Z")
+    private val validScamRequest = ScanRequest(
+        ContentType.TEXT,
+        "Congratulations! You won lottery prize Rs 5000. Claim now: upi://pay?pa=scammer@upi&am=5000",
+        "MANUAL_INPUT",
+        "2026-01-01T00:00:00Z"
+    )
 
     @Test
-    fun `initial state is Idle`() = runTest {
+    fun `initial state is Idle and offline queue is cleared`() = runTest {
         assertEquals(ScanUiState.Idle, viewModel.scanState.first())
+        assertEquals(0, viewModel.offlineQueueSize.first())
     }
 
     @Test
-    fun `successful scan transitions to Success state`() = runTest {
-        fakeApiService.scanHandler = { Response.success(makeScanResponse()) }
-        viewModel.submitScan(validRequest)
+    fun `submitScan evaluates locally without calling remote API`() = runTest {
+        viewModel.submitScan(validSafeRequest)
         testDispatcher.scheduler.advanceUntilIdle()
         val state = viewModel.scanState.first()
         assertTrue(state is ScanUiState.Success)
+        assertTrue((state as ScanUiState.Success).result.isLocalEdgeResult)
+        assertEquals(0, fakeApiService.scanCallCount)
+        assertEquals(0, offlineQueue.size())
     }
 
     @Test
-    fun `CRITICAL severity result is preserved in state`() = runTest {
-        fakeApiService.scanHandler = { Response.success(makeScanResponse("CRITICAL")) }
-        viewModel.submitScan(validRequest)
+    fun `CRITICAL scam payload is detected on-device with zero network calls`() = runTest {
+        viewModel.submitScan(validScamRequest)
         testDispatcher.scheduler.advanceUntilIdle()
         val state = viewModel.scanState.first() as ScanUiState.Success
-        assertEquals(com.refguard.app.domain.RiskLevel.CRITICAL, state.result.riskLevel)
+        assertEquals(RiskLevel.CRITICAL, state.result.riskLevel)
+        assertEquals(0, fakeApiService.scanCallCount)
     }
 
     @Test
-    fun `IOException transitions to network Error state`() = runTest {
-        fakeApiService.scanHandler = { throw IOException("no network") }
-        viewModel.submitScan(validRequest)
-        testDispatcher.scheduler.advanceUntilIdle()
-        val state = viewModel.scanState.first()
-        assertTrue(state is ScanUiState.Success)
-        assertTrue((state as ScanUiState.Success).result.isLocalEdgeResult)
-    }
-
-    @Test
-    fun `offline submission queues the request`() = runTest {
+    fun `offline mode produces immediate local verdict without queueing raw text`() = runTest {
         networkAvailable = false
-        viewModel.submitScan(validRequest)
+        viewModel.submitScan(validScamRequest)
         testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals(1, offlineQueue.size())
+        assertEquals(0, offlineQueue.size())
+        assertEquals(0, viewModel.offlineQueueSize.first())
         val state = viewModel.scanState.first()
         assertTrue(state is ScanUiState.Success)
-        assertTrue((state as ScanUiState.Success).result.isLocalEdgeResult)
+        assertEquals(RiskLevel.CRITICAL, (state as ScanUiState.Success).result.riskLevel)
     }
 
     @Test
-    fun `handleIngressResult with Success dispatches submitScan`() = runTest {
-        fakeApiService.scanHandler = { Response.success(makeScanResponse()) }
-        viewModel.handleIngressResult(IngressResult.Success(validRequest))
+    fun `handleIngressResult with Success dispatches local scan`() = runTest {
+        viewModel.handleIngressResult(IngressResult.Success(validSafeRequest))
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(viewModel.scanState.first() is ScanUiState.Success)
+        assertEquals(0, fakeApiService.scanCallCount)
     }
 
     @Test
-    fun `handleIngressResult with SuccessOffline queues and transitions`() = runTest {
-        viewModel.handleIngressResult(IngressResult.SuccessOffline(validRequest))
+    fun `handleIngressResult with SuccessOffline classifies immediately on-device`() = runTest {
+        viewModel.handleIngressResult(IngressResult.SuccessOffline(validScamRequest))
         testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals(1, offlineQueue.size())
-        assertEquals(ScanUiState.Queued, viewModel.scanState.first())
+        assertEquals(0, offlineQueue.size())
+        assertTrue(viewModel.scanState.first() is ScanUiState.Success)
     }
 
     @Test
@@ -163,11 +165,8 @@ class ScanViewModelTest {
     }
 
     @Test
-    fun `400 error transitions to malformed Error state`() = runTest {
-        fakeApiService.scanHandler = {
-            Response.error(400, "bad request".toResponseBody(null))
-        }
-        viewModel.submitScan(validRequest)
+    fun `blank content transitions to malformed Error state`() = runTest {
+        viewModel.submitScan(ScanRequest(ContentType.TEXT, "   "))
         testDispatcher.scheduler.advanceUntilIdle()
         val state = viewModel.scanState.first() as ScanUiState.Error
         assertTrue(state.isMalformed)
@@ -175,8 +174,7 @@ class ScanViewModelTest {
 
     @Test
     fun `resetScanState returns to Idle`() = runTest {
-        fakeApiService.scanHandler = { Response.success(makeScanResponse()) }
-        viewModel.submitScan(validRequest)
+        viewModel.submitScan(validSafeRequest)
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(viewModel.scanState.first() is ScanUiState.Success)
         viewModel.resetScanState()
@@ -184,19 +182,34 @@ class ScanViewModelTest {
     }
 
     @Test
-    fun `retry resubmits the pending request`() = runTest {
-        fakeApiService.scanHandler = { Response.success(makeScanResponse()) }
-        viewModel.retry(validRequest)
+    fun `retry re-evaluates locally without network calls`() = runTest {
+        viewModel.retry(validSafeRequest)
         testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals(1, fakeApiService.scanCallCount)
+        assertEquals(0, fakeApiService.scanCallCount)
         assertTrue(viewModel.scanState.first() is ScanUiState.Success)
     }
 
     @Test
-    fun `offline queue size is exposed via StateFlow`() = runTest {
-        networkAvailable = false
-        viewModel.submitScan(validRequest)
+    fun `submitReport and submitFeedback never invoke remote API`() = runTest {
+        viewModel.submitReport("scammer@upi", "PAYMENT_SCAM", "Attempted refund trap")
+        viewModel.submitFeedback("scan_1", "scammer@upi", isConfirmedFraud = false)
         testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals(1, viewModel.offlineQueueSize.first())
+        assertEquals(0, fakeApiService.reportCallCount)
+        assertEquals(0, fakeApiService.feedbackCallCount)
+        assertTrue(viewModel.reportState.first() is ReportUiState.Success)
+    }
+
+    @Test
+    fun `saveInvestigationManually updates historyItems and clearHistory empties it`() = runTest {
+        viewModel.submitScan(validScamRequest)
+        testDispatcher.scheduler.advanceUntilIdle()
+        val result = (viewModel.scanState.first() as ScanUiState.Success).result
+
+        viewModel.saveInvestigationManually(result)
+        assertEquals(1, viewModel.historyItems.first().size)
+        assertEquals("scammer@upi", viewModel.historyItems.first().first().recipientVpa)
+
+        viewModel.clearHistory()
+        assertTrue(viewModel.historyItems.first().isEmpty())
     }
 }
