@@ -68,14 +68,14 @@ jobs:
         run: ./gradlew :app:assembleDebug :app:bundleRelease --no-daemon
 
       - name: Upload Debug APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RefGuard-Debug-APK
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
       - name: Upload Release AAB Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: RefGuard-Release-AAB
           path: app/build/outputs/bundle/release/*.aab
