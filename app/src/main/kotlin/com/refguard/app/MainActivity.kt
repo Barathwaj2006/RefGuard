@@ -6,6 +6,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
@@ -39,21 +47,42 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     var currentScreen by remember { mutableStateOf("home") }
 
-                    if (currentScreen == "qr_scan") {
-                        QRScannerScreen(
-                            onQRScanned = { ingressResult ->
-                                viewModel.handleIngressResult(ingressResult)
-                                currentScreen = "home"
-                            },
-                            onBack = {
-                                currentScreen = "home"
+                    AnimatedContent(
+                        targetState = currentScreen,
+                        transitionSpec = {
+                            if (targetState == "qr_scan") {
+                                (fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing)) +
+                                    slideInVertically(
+                                        animationSpec = tween(280, easing = FastOutSlowInEasing),
+                                        initialOffsetY = { it / 12 }
+                                    )) togetherWith fadeOut(animationSpec = tween(200))
+                            } else {
+                                fadeIn(animationSpec = tween(240, easing = FastOutSlowInEasing)) togetherWith
+                                    (fadeOut(animationSpec = tween(220)) +
+                                        slideOutVertically(
+                                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                            targetOffsetY = { it / 12 }
+                                        ))
                             }
-                        )
-                    } else {
-                        HomeScreen(
-                            viewModel = viewModel,
-                            onNavigateToQrScan = { currentScreen = "qr_scan" }
-                        )
+                        },
+                        label = "MainScreenTransition"
+                    ) { screen ->
+                        if (screen == "qr_scan") {
+                            QRScannerScreen(
+                                onQRScanned = { ingressResult ->
+                                    viewModel.handleIngressResult(ingressResult)
+                                    currentScreen = "home"
+                                },
+                                onBack = {
+                                    currentScreen = "home"
+                                }
+                            )
+                        } else {
+                            HomeScreen(
+                                viewModel = viewModel,
+                                onNavigateToQrScan = { currentScreen = "qr_scan" }
+                            )
+                        }
                     }
                 }
             }

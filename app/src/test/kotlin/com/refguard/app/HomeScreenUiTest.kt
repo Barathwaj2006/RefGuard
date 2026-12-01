@@ -86,4 +86,62 @@ class HomeScreenUiTest {
         composeRule.onNodeWithText("செய்தியை சோதிக்கவும்").assertIsDisplayed()
         composeRule.onNodeWithText("QR ஸ்கேன் செய்").assertIsDisplayed()
     }
+
+    @Test
+    fun saveToHistory_appearsInHistoryBottomSheet_andClearsCleanly() {
+        composeRule.onNodeWithText("Paste upi://pay URI, bill reminder, or cashback message...")
+            .performTextInput("Claim your ₹5,000 electricity refund now: upi://pay?pa=x@ybl&am=5000")
+
+        composeRule.onNodeWithText("Analyze Content").performClick()
+
+        composeRule.onNodeWithText("Save Investigation to History")
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onNodeWithText("Saved to Local History").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Scan Another")
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onNodeWithContentDescription("Recent Saved Checks").performClick()
+        composeRule.onNodeWithText("Recent Saved Checks").assertIsDisplayed()
+        composeRule.onNodeWithText("UPI: x@ybl").assertIsDisplayed()
+        composeRule.onNodeWithText("CRITICAL (", substring = true).assertIsDisplayed()
+
+        composeRule.onNodeWithText("Clear").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Recent Saved Checks").assertDoesNotExist()
+    }
+
+    @Test
+    fun resultScreen_togglesSimpleModeAndTechnicalView() {
+        composeRule.onNodeWithText("Paste upi://pay URI, bill reminder, or cashback message...")
+            .performTextInput("Claim your ₹5,000 electricity refund now: upi://pay?pa=x@ybl&am=5000")
+
+        composeRule.onNodeWithText("Analyze Content").performClick()
+
+        composeRule.onNodeWithText("Simple").performClick()
+        composeRule.onNodeWithText("Plain Language Explanation").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Technical").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Plain Language Explanation").assertDoesNotExist()
+    }
+
+    @Test
+    fun resultScreen_expandsEvidencePackCard() {
+        composeRule.onNodeWithText("Paste upi://pay URI, bill reminder, or cashback message...")
+            .performTextInput("Claim your ₹5,000 electricity refund now: upi://pay?pa=x@ybl&am=5000")
+
+        composeRule.onNodeWithText("Analyze Content").performClick()
+
+        composeRule.onNodeWithContentDescription("Toggle Evidence")
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onNodeWithText("ev_local_orig", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
 }
